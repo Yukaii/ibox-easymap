@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker to proxy iPost API requests
+ * Cloudflare Worker to proxy iBox API requests
  *
  * Deploy this worker to handle CORS for production.
  *
@@ -9,7 +9,7 @@
  * 3. Deploy: wrangler deploy
  */
 
-const IPOST_API_BASE = 'https://ezpost.post.gov.tw/ibox/E_MAP';
+const IBOX_API_BASE = 'https://ezpost.post.gov.tw/ibox/E_MAP';
 
 // Allowed origins (add your production domain)
 const ALLOWED_ORIGINS = [
@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = [
   'http://localhost:5175',
   'http://localhost:3000',
   // Add your production domain here
-  'https://ipost.yukai.dev',
+  'https://ibox.yukai.dev',
 ];
 
 function getCorsHeaders(origin: string | null): HeadersInit {
@@ -62,16 +62,16 @@ export default {
       });
     }
 
-    // Route: /api/ipost/filterMapData2
-    if (url.pathname === '/api/ipost/filterMapData2' || url.pathname === '/filterMapData2') {
+    // Route: /api/ibox/filterMapData2
+    if (url.pathname === '/api/ibox/filterMapData2' || url.pathname === '/filterMapData2') {
       try {
         const body = await request.text();
 
-        const response = await fetch(`${IPOST_API_BASE}/filterMapData2`, {
+        const response = await fetch(`${IBOX_API_BASE}/filterMapData2`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'iPost-EasyMap/1.0',
+            'User-Agent': 'iBox-EasyMap/1.0',
           },
           body: body,
         });

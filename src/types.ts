@@ -7,7 +7,7 @@ export interface BoxSize {
 }
 
 // Location data (static, crawled monthly)
-export interface IPostBoxLocation {
+export interface IBoxBoxLocation {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
@@ -24,7 +24,7 @@ export interface IPostBoxLocation {
 }
 
 // Full box data including availability (runtime)
-export interface IPostBox extends IPostBoxLocation {
+export interface IBoxBox extends IBoxBoxLocation {
   AdmssInfo?: BoxSize[];
 }
 

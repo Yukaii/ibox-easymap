@@ -2,19 +2,19 @@ import { useRef, useState, useMemo, useCallback } from 'react';
 import MapLibre, { Source, Layer, Popup, NavigationControl, GeolocateControl } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl';
 import type { CircleLayer } from 'maplibre-gl';
-import type { IPostBoxLocation, BoxSize } from './types';
+import type { IBoxBoxLocation, BoxSize } from './types';
 import { Navigation, Package, Loader2, ExternalLink } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 interface MapComponentProps {
-  boxes: IPostBoxLocation[];
+  boxes: IBoxBoxLocation[];
   darkMode: boolean;
   onFetchAvailability: (admId: string, countryName: string) => Promise<BoxSize[] | null>;
 }
 
 export default function MapComponent({ boxes, darkMode, onFetchAvailability }: MapComponentProps) {
   const mapRef = useRef<MapRef>(null);
-  const [popupInfo, setPopupInfo] = useState<IPostBoxLocation | null>(null);
+  const [popupInfo, setPopupInfo] = useState<IBoxBoxLocation | null>(null);
   const [availability, setAvailability] = useState<BoxSize[] | null>(null);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
   const [cursor, setCursor] = useState<string>('auto');
@@ -43,7 +43,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
   const clusterLayer: CircleLayer = useMemo(() => ({
     id: 'clusters',
     type: 'circle',
-    source: 'ipost-boxes',
+    source: 'ibox-boxes',
     filter: ['has', 'point_count'],
     paint: {
       // i郵箱 teal: #1bbabc (light) -> #0e9a9c (medium) -> #008080 (dark)
@@ -58,7 +58,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
   const unclusteredPointLayer: CircleLayer = useMemo(() => ({
     id: 'unclustered-point',
     type: 'circle',
-    source: 'ipost-boxes',
+    source: 'ibox-boxes',
     filter: ['!', ['has', 'point_count']],
     paint: {
       'circle-color': '#1bbabc',
@@ -82,7 +82,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
     // Handle cluster click
     if (feature.layer.id === 'clusters') {
       const clusterId = feature.properties.cluster_id;
-      const source: any = mapRef.current?.getMap().getSource('ipost-boxes');
+      const source: any = mapRef.current?.getMap().getSource('ibox-boxes');
 
       source.getClusterExpansionZoom(clusterId, (err: any, zoom: number) => {
         if (err) return;
@@ -146,7 +146,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
         cursor={cursor}
       >
         <Source
-          id="ipost-boxes"
+          id="ibox-boxes"
           type="geojson"
           data={geojson as any}
           cluster={true}
@@ -157,7 +157,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
           <Layer
             id="cluster-count"
             type="symbol"
-            source="ipost-boxes"
+            source="ibox-boxes"
             filter={['has', 'point_count']}
             layout={{
               'text-field': ['get', 'point_count_abbreviated'],

@@ -10,16 +10,16 @@ export default defineConfig({
     },
   },
   // Base path for GitHub Pages - change this if deploying to a subdirectory
-  // e.g., '/ipost-easymap/' for https://username.github.io/ipost-easymap/
+  // e.g., '/ibox-easymap/' for https://username.github.io/ibox-easymap/
   base: '/',
   server: {
     port: 5173,
     proxy: {
-      // Proxy API requests to iPost in development
-      '/api/ipost': {
+      // Proxy API requests to iBox in development
+      '/api/ibox': {
         target: 'https://ezpost.post.gov.tw',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/ipost/, '/ibox/E_MAP'),
+        rewrite: (path) => path.replace(/^\/api\/ibox/, '/ibox/E_MAP'),
         secure: true,
       },
     },

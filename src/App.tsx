@@ -1,13 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import Map from './Map';
-import type { IPostBoxLocation, BoxSize } from './types';
+import type { IBoxBoxLocation, BoxSize } from './types';
 import { fetchBoxAvailability } from './api';
 import { Search, Moon, Sun, Info, X, MapPin, Package } from 'lucide-react';
 import './index.css';
 
 export function App() {
-  const [boxes, setBoxes] = useState<IPostBoxLocation[]>([]);
-  const [filteredBoxes, setFilteredBoxes] = useState<IPostBoxLocation[]>([]);
+  const [boxes, setBoxes] = useState<IBoxBoxLocation[]>([]);
+  const [filteredBoxes, setFilteredBoxes] = useState<IBoxBoxLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -28,9 +28,9 @@ export function App() {
   useEffect(() => {
     async function loadData() {
       try {
-        const response = await fetch('/ipost-boxes.json');
+        const response = await fetch('/ibox-boxes.json');
         if (!response.ok) throw new Error('Failed to load data');
-        const data: IPostBoxLocation[] = await response.json();
+        const data: IBoxBoxLocation[] = await response.json();
         setBoxes(data);
         setFilteredBoxes(data);
         

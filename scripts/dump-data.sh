@@ -10,18 +10,18 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-echo -e "${GREEN}📦 Dumping iPost box data...${NC}"
+echo -e "${GREEN}📦 Dumping iBox box data...${NC}"
 
 # Check if we're in GitHub Actions (data branch already checked out to a different path)
 # or if we have a local worktree
-if [ -d "ipost-easymap-databranch" ]; then
+if [ -d "ibox-easymap-databranch" ]; then
     # Local development with worktree
     echo -e "${GREEN}📋 Copying from worktree...${NC}"
-    cp ipost-easymap-databranch/ipost-boxes.json public/ipost-boxes.json
+    cp ibox-easymap-databranch/ibox-boxes.json public/ibox-boxes.json
 elif git show-ref --verify --quiet refs/heads/data; then
     # GitHub Actions or data branch exists locally
     echo -e "${GREEN}📋 Copying from data branch...${NC}"
-    git show data:ipost-boxes.json > public/ipost-boxes.json
+    git show data:ibox-boxes.json > public/ibox-boxes.json
 else
     echo -e "${RED}❌ No data source found.${NC}"
     echo -e "${YELLOW}Either:"
@@ -31,8 +31,8 @@ else
 fi
 
 # Show stats
-RECORD_COUNT=$(jq 'length' public/ipost-boxes.json)
-FILE_SIZE=$(du -h public/ipost-boxes.json | cut -f1)
+RECORD_COUNT=$(jq 'length' public/ibox-boxes.json)
+FILE_SIZE=$(du -h public/ibox-boxes.json | cut -f1)
 echo -e "${GREEN}✅ Done!${NC}"
 echo -e "  Records: $RECORD_COUNT"
 echo -e "  File size: $FILE_SIZE"

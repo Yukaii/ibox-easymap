@@ -12,12 +12,12 @@ NC='\033[0m' # No Color
 
 DATE=$(date +%Y-%m-%d)
 
-echo -e "${GREEN}🚀 Updating iPost box data...${NC}"
+echo -e "${GREEN}🚀 Updating iBox box data...${NC}"
 echo -e "${YELLOW}Date: ${DATE}${NC}"
 echo ""
 
 # Check if worktree exists
-if [ ! -d "ipost-easymap-databranch" ]; then
+if [ ! -d "ibox-easymap-databranch" ]; then
     echo -e "${RED}❌ Worktree not found.${NC}"
     echo -e "${YELLOW}Run 'bash scripts/setup-databranch.sh' first.${NC}"
     exit 1
@@ -29,14 +29,14 @@ bun run crawler.ts
 
 # Move data to worktree
 echo -e "${GREEN}📁 Moving data to data branch...${NC}"
-mv ipost-boxes.json ipost-easymap-databranch/
-mv ipost-summary.json ipost-easymap-databranch/
+mv ibox-boxes.json ibox-easymap-databranch/
+mv ibox-summary.json ibox-easymap-databranch/
 
 # Commit the data
 echo -e "${GREEN}📝 Committing data...${NC}"
-cd ipost-easymap-databranch
+cd ibox-easymap-databranch
 git add .
-git commit -m "Update iPost box data - ${DATE}"
+git commit -m "Update iBox box data - ${DATE}"
 cd ..
 
 # Dump data for development
@@ -47,4 +47,4 @@ echo ""
 echo -e "${GREEN}✅ Data updated successfully!${NC}"
 echo ""
 echo "Don't forget to push the data branch:"
-echo "  cd ipost-easymap-databranch && git push origin data"
+echo "  cd ibox-easymap-databranch && git push origin data"

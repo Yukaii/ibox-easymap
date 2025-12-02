@@ -1,7 +1,7 @@
 /**
- * iPost Box Data Crawler
+ * iBox Box Data Crawler
  * 
- * This script crawls the official Taiwan Post iPost box LOCATION data
+ * This script crawls the official Taiwan Post iBox box LOCATION data
  * from https://ezpost.post.gov.tw/ibox/E_MAP/Index
  * 
  * It extracts static location data only:
@@ -33,7 +33,7 @@ interface BoxSize {
   FreeCount: number;
 }
 
-interface IPostBoxRaw {
+interface IBoxBoxRaw {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
@@ -51,7 +51,7 @@ interface IPostBoxRaw {
 }
 
 // Output type without AdmssInfo (availability fetched at runtime)
-interface IPostBoxLocation {
+interface IBoxBoxLocation {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
@@ -83,9 +83,9 @@ async function getCountriesAndCities(): Promise<CountriesAndCitiesResponse> {
 }
 
 /**
- * Fetch iPost boxes for a specific county
+ * Fetch iBox boxes for a specific county
  */
-async function getBoxesByCounty(countyName: string): Promise<IPostBoxRaw[]> {
+async function getBoxesByCounty(countyName: string): Promise<IBoxBoxRaw[]> {
   const response = await fetch(`${BASE_URL}/filterMapData2`, {
     method: 'POST',
     headers: {
@@ -107,7 +107,7 @@ async function getBoxesByCounty(countyName: string): Promise<IPostBoxRaw[]> {
 /**
  * Strip AdmssInfo from box data (availability will be fetched at runtime)
  */
-function stripAvailability(box: IPostBoxRaw): IPostBoxLocation {
+function stripAvailability(box: IBoxBoxRaw): IBoxBoxLocation {
   const { AdmssInfo, ...locationData } = box;
   return locationData;
 }
@@ -123,7 +123,7 @@ function delay(ms: number): Promise<void> {
  * Main crawler function
  */
 async function crawlAllBoxes(): Promise<void> {
-  console.log('🚀 Starting iPost box location crawler...');
+  console.log('🚀 Starting iBox box location crawler...');
   console.log('📝 Note: Only crawling location data. Availability is fetched at runtime.\n');
   
   // Get all counties
@@ -131,7 +131,7 @@ async function crawlAllBoxes(): Promise<void> {
   const { countries } = await getCountriesAndCities();
   console.log(`✅ Found ${countries.length} counties`);
   
-  const allBoxes: IPostBoxLocation[] = [];
+  const allBoxes: IBoxBoxLocation[] = [];
   
   // Fetch boxes for each county
   for (let i = 0; i < countries.length; i++) {
@@ -154,7 +154,7 @@ async function crawlAllBoxes(): Promise<void> {
   // Save to file
   console.log(`\n💾 Saving ${allBoxes.length} box locations to file...`);
   await Bun.write(
-    'ipost-boxes.json',
+    'ibox-boxes.json',
     JSON.stringify(allBoxes, null, 2)
   );
   
@@ -174,14 +174,14 @@ async function crawlAllBoxes(): Promise<void> {
   };
   
   await Bun.write(
-    'ipost-summary.json',
+    'ibox-summary.json',
     JSON.stringify(summary, null, 2)
   );
   
   console.log('\n✅ Done!');
   console.log(`📊 Total boxes: ${allBoxes.length}`);
-  console.log(`📁 Location data saved to: ipost-boxes.json`);
-  console.log(`📁 Summary saved to: ipost-summary.json`);
+  console.log(`📁 Location data saved to: ibox-boxes.json`);
+  console.log(`📁 Summary saved to: ibox-summary.json`);
   console.log('\n💡 Remember: Availability (AdmssInfo) is fetched at runtime for real-time data.');
 }
 

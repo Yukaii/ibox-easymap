@@ -1,8 +1,8 @@
-import type { IPostBoxLocation, BoxSize } from './types';
+import type { IBoxBoxLocation, BoxSize } from './types';
 
 // Use proxy in development, configurable URL for production
 // Set VITE_API_BASE_URL in GitHub secrets/variables for production deployment
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/ipost';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/ibox';
 
 interface FilterMapResponse {
   ADMId: string;
@@ -18,7 +18,7 @@ interface FilterMapResponse {
 export async function fetchNearbyAvailability(
   latitude: number,
   longitude: number,
-  boxes: IPostBoxLocation[]
+  boxes: IBoxBoxLocation[]
 ): Promise<Map<string, BoxSize[]>> {
   // Find the county for this location from our existing data
   // We'll use the nearest box's county to make the API call
@@ -107,8 +107,8 @@ export async function fetchBoxAvailability(
 function findNearestBox(
   latitude: number,
   longitude: number,
-  boxes: IPostBoxLocation[]
-): IPostBoxLocation | null {
+  boxes: IBoxBoxLocation[]
+): IBoxBoxLocation | null {
   if (boxes.length === 0) return null;
 
   let nearest = boxes[0];
@@ -165,9 +165,9 @@ function toRad(deg: number): number {
 export function getBoxesInRadius(
   latitude: number,
   longitude: number,
-  boxes: IPostBoxLocation[],
+  boxes: IBoxBoxLocation[],
   radiusKm: number = 5
-): IPostBoxLocation[] {
+): IBoxBoxLocation[] {
   return boxes.filter(box => {
     const distance = calculateDistance(
       latitude,

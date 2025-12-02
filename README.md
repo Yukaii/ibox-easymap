@@ -1,4 +1,4 @@
-# ipost-easymap
+# ibox-easymap
 
 一個更好的 i郵箱地圖
 
