@@ -6,7 +6,8 @@ export interface BoxSize {
   FreeCount: number;
 }
 
-export interface IPostBox {
+// Location data (static, crawled monthly)
+export interface IPostBoxLocation {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
@@ -19,6 +20,16 @@ export interface IPostBox {
   zip: string;
   AllAddress: string;
   iBoxGeneration: number;
-  AdmssInfo: BoxSize[];
   GenerationText: string;
+}
+
+// Full box data including availability (runtime)
+export interface IPostBox extends IPostBoxLocation {
+  AdmssInfo?: BoxSize[];
+}
+
+// API response for availability
+export interface AvailabilityResponse {
+  ADMId: string;
+  AdmssInfo: BoxSize[];
 }

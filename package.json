@@ -1,12 +1,16 @@
 {
-  "name": "bun-react-template",
+  "name": "ipost-easymap",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "crawl": "bun run crawler.ts",
+    "dump-data": "bash scripts/dump-data.sh",
+    "update-data": "bash scripts/update-data.sh",
+    "setup-data": "bash scripts/setup-databranch.sh"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.7",

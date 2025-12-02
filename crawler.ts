@@ -1,13 +1,17 @@
 /**
  * iPost Box Data Crawler
  * 
- * This script crawls the official Taiwan Post iPost box data
+ * This script crawls the official Taiwan Post iPost box LOCATION data
  * from https://ezpost.post.gov.tw/ibox/E_MAP/Index
  * 
- * It extracts:
+ * It extracts static location data only:
  * - Box locations (longitude/latitude)
- * - Box details (name, address, ID)
- * - Availability information
+ * - Box details (name, address, ID, generation)
+ * 
+ * NOTE: Availability data (AdmssInfo) is NOT included.
+ * It should be fetched at runtime for real-time accuracy.
+ * 
+ * This crawler should be run monthly to update location data.
  */
 
 interface County {
@@ -29,7 +33,7 @@ interface BoxSize {
   FreeCount: number;
 }
 
-interface IPostBox {
+interface IPostBoxRaw {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
@@ -43,6 +47,23 @@ interface IPostBox {
   AllAddress: string;
   iBoxGeneration: number;
   AdmssInfo: BoxSize[];
+  GenerationText: string;
+}
+
+// Output type without AdmssInfo (availability fetched at runtime)
+interface IPostBoxLocation {
+  ADMId: string;
+  ADMName: string;
+  ADMLocation: string;
+  ADMAlias: string;
+  country: string;
+  city: string;
+  address: string;
+  Longitude: string;
+  Latitude: string;
+  zip: string;
+  AllAddress: string;
+  iBoxGeneration: number;
   GenerationText: string;
 }
 
@@ -64,7 +85,7 @@ async function getCountriesAndCities(): Promise<CountriesAndCitiesResponse> {
 /**
  * Fetch iPost boxes for a specific county
  */
-async function getBoxesByCounty(countyName: string): Promise<IPostBox[]> {
+async function getBoxesByCounty(countyName: string): Promise<IPostBoxRaw[]> {
   const response = await fetch(`${BASE_URL}/filterMapData2`, {
     method: 'POST',
     headers: {
@@ -84,6 +105,14 @@ async function getBoxesByCounty(countyName: string): Promise<IPostBox[]> {
 }
 
 /**
+ * Strip AdmssInfo from box data (availability will be fetched at runtime)
+ */
+function stripAvailability(box: IPostBoxRaw): IPostBoxLocation {
+  const { AdmssInfo, ...locationData } = box;
+  return locationData;
+}
+
+/**
  * Add a delay to avoid overwhelming the server
  */
 function delay(ms: number): Promise<void> {
@@ -94,14 +123,15 @@ function delay(ms: number): Promise<void> {
  * Main crawler function
  */
 async function crawlAllBoxes(): Promise<void> {
-  console.log('🚀 Starting iPost box crawler...');
+  console.log('🚀 Starting iPost box location crawler...');
+  console.log('📝 Note: Only crawling location data. Availability is fetched at runtime.\n');
   
   // Get all counties
   console.log('📍 Fetching counties list...');
   const { countries } = await getCountriesAndCities();
   console.log(`✅ Found ${countries.length} counties`);
   
-  const allBoxes: IPostBox[] = [];
+  const allBoxes: IPostBoxLocation[] = [];
   
   // Fetch boxes for each county
   for (let i = 0; i < countries.length; i++) {
@@ -109,9 +139,10 @@ async function crawlAllBoxes(): Promise<void> {
     console.log(`\n[${i + 1}/${countries.length}] Fetching boxes for ${county.Text}...`);
     
     try {
-      const boxes = await getBoxesByCounty(county.Value);
-      console.log(`  ✅ Found ${boxes.length} boxes`);
-      allBoxes.push(...boxes);
+      const rawBoxes = await getBoxesByCounty(county.Value);
+      const locationBoxes = rawBoxes.map(stripAvailability);
+      console.log(`  ✅ Found ${locationBoxes.length} boxes`);
+      allBoxes.push(...locationBoxes);
       
       // Add delay to be respectful to the server
       await delay(500);
@@ -121,7 +152,7 @@ async function crawlAllBoxes(): Promise<void> {
   }
   
   // Save to file
-  console.log(`\n💾 Saving ${allBoxes.length} boxes to file...`);
+  console.log(`\n💾 Saving ${allBoxes.length} box locations to file...`);
   await Bun.write(
     'ipost-boxes.json',
     JSON.stringify(allBoxes, null, 2)
@@ -130,10 +161,11 @@ async function crawlAllBoxes(): Promise<void> {
   // Generate summary statistics
   const summary = {
     totalBoxes: allBoxes.length,
+    lastUpdated: new Date().toISOString(),
     byCounty: countries.map(county => ({
       county: county.Text,
       count: allBoxes.filter(box => box.country === county.Value).length,
-    })),
+    })).filter(c => c.count > 0),
     byGeneration: {
       gen1: allBoxes.filter(box => box.iBoxGeneration === 1).length,
       gen2: allBoxes.filter(box => box.iBoxGeneration === 2).length,
@@ -148,8 +180,9 @@ async function crawlAllBoxes(): Promise<void> {
   
   console.log('\n✅ Done!');
   console.log(`📊 Total boxes: ${allBoxes.length}`);
-  console.log(`📁 Data saved to: ipost-boxes.json`);
+  console.log(`📁 Location data saved to: ipost-boxes.json`);
   console.log(`📁 Summary saved to: ipost-summary.json`);
+  console.log('\n💡 Remember: Availability (AdmssInfo) is fetched at runtime for real-time data.');
 }
 
 // Run the crawler

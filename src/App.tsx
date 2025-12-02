@@ -1,13 +1,13 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { APITester } from "./APITester";
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Map from './Map';
-import type { IPostBox } from './types';
-import { Search, Moon, Sun, Info } from 'lucide-react';
+import type { IPostBoxLocation, BoxSize } from './types';
+import { fetchBoxAvailability } from './api';
+import { Search, Moon, Sun, Info, X, MapPin, Package } from 'lucide-react';
+import './index.css';
 
 export function App() {
-  const [boxes, setBoxes] = useState<IPostBox[]>([]);
-  const [filteredBoxes, setFilteredBoxes] = useState<IPostBox[]>([]);
+  const [boxes, setBoxes] = useState<IPostBoxLocation[]>([]);
+  const [filteredBoxes, setFilteredBoxes] = useState<IPostBoxLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,6 +17,8 @@ export function App() {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [showInfo, setShowInfo] = useState(false);
+  const [selectedCounty, setSelectedCounty] = useState<string>('all');
+  const [counties, setCounties] = useState<string[]>([]);
 
   useEffect(() => {
     localStorage.setItem('darkMode', darkMode.toString());
@@ -28,9 +30,14 @@ export function App() {
       try {
         const response = await fetch('/ipost-boxes.json');
         if (!response.ok) throw new Error('Failed to load data');
-        const data: IPostBox[] = await response.json();
+        const data: IPostBoxLocation[] = await response.json();
         setBoxes(data);
         setFilteredBoxes(data);
+        
+        // Extract unique counties
+        const uniqueCounties = [...new Set(data.map(box => box.country))].sort();
+        setCounties(uniqueCounties);
+        
         setLoading(false);
       } catch (err) {
         setError('無法載入ｉ郵箱資料，請稍後再試');
@@ -42,87 +49,130 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let filtered = boxes;
+    
+    // Filter by county
+    if (selectedCounty !== 'all') {
+      filtered = filtered.filter(box => box.country === selectedCounty);
+    }
+    
+    // Filter by search term
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
-      const filtered = boxes.filter((box) =>
+      filtered = filtered.filter((box) =>
         box.ADMName.toLowerCase().includes(search) ||
         box.country.toLowerCase().includes(search) ||
         box.city.toLowerCase().includes(search) ||
         box.address.toLowerCase().includes(search) ||
         box.AllAddress.toLowerCase().includes(search)
       );
-      setFilteredBoxes(filtered);
-    } else {
-      setFilteredBoxes(boxes);
     }
-  }, [searchTerm, boxes]);
+    
+    setFilteredBoxes(filtered);
+  }, [searchTerm, boxes, selectedCounty]);
 
   return (
     <div className="flex flex-col h-screen w-full bg-white dark:bg-black">
       {/* Navbar */}
-      <nav className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
+      <nav className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
         <div className="flex items-center gap-3">
-          <h1 className="text-lg font-bold text-black dark:text-white">
-            台灣ｉ郵箱地圖
-          </h1>
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">
-            {filteredBoxes.length} / {boxes.length} 個箱櫃
+          <div className="flex items-center gap-2">
+            <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <h1 className="text-base font-bold text-black dark:text-white sm:text-lg">
+              ｉ郵箱地圖
+            </h1>
+          </div>
+          <span className="hidden text-xs text-neutral-500 dark:text-neutral-400 sm:inline">
+            {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
           </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowInfo(!showInfo)}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+              showInfo 
+                ? 'border-blue-500 bg-blue-50 text-blue-600 dark:border-blue-400 dark:bg-blue-950 dark:text-blue-400' 
+                : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
+            }`}
             aria-label="資訊"
+            aria-pressed={showInfo}
           >
-            <Info className="h-5 w-5" />
+            <Info className="h-4 w-4" />
           </button>
           <button
             onClick={() => setDarkMode(!darkMode)}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
             aria-label="切換深色模式"
           >
-            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
         </div>
       </nav>
 
-      {/* Search Bar */}
-      <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input
-            type="text"
-            placeholder="搜尋郵箱名稱、地址..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-10 pr-4 text-sm text-black placeholder-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500"
-          />
+      {/* Filter Bar */}
+      <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              placeholder="搜尋郵箱名稱、地址..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-blue-400"
+            />
+            {searchTerm && (
+              <button
+                onClick={() => setSearchTerm('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          
+          {/* County Filter */}
+          <div className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
+            <select
+              value={selectedCounty}
+              onChange={(e) => setSelectedCounty(e.target.value)}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
+            >
+              <option value="all">全部縣市</option>
+              {counties.map(county => (
+                <option key={county} value={county}>{county}</option>
+              ))}
+            </select>
+          </div>
+          
+          {/* Mobile count */}
+          <span className="text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
+            顯示 {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
+          </span>
         </div>
       </div>
 
       {/* Info Panel */}
       {showInfo && (
-        <div className="border-b border-neutral-200 bg-blue-50 px-4 py-4 dark:border-neutral-800 dark:bg-blue-950/30">
+        <div className="border-b border-neutral-200 bg-blue-50 px-4 py-4 dark:border-neutral-800 dark:bg-blue-950/30" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
           <div className="space-y-2 text-sm">
             <p className="text-neutral-700 dark:text-neutral-300">
               <strong>資料來源:</strong> 中華郵政ｉ郵箱位置查詢系統
             </p>
             <p className="text-neutral-700 dark:text-neutral-300">
-              <strong>更新時間:</strong> {new Date().toLocaleDateString('zh-TW')}
-            </p>
-            <p className="text-neutral-700 dark:text-neutral-300">
-              <strong>說明:</strong> 點擊地圖上的郵箱圖示可查看詳細資訊與導航。顏色表示可用箱格數量。
+              <strong>說明:</strong> 點擊地圖上的郵箱圖示可查看詳細資訊，並可即時查詢箱格可用數量。
             </p>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              注意：可用箱格數量為抓取時的快照，實際數量請以現場為準。
+              位置資料每月更新一次，箱格可用數量為點擊時即時查詢。
             </p>
           </div>
         </div>
       )}
 
       {/* Map */}
-      <main className="relative flex-1 overflow-hidden">
+      <main className="relative flex-1 overflow-hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-white dark:bg-black z-50">
             <div className="w-12 h-12 border-4 border-neutral-200 dark:border-neutral-800 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin" />
@@ -135,7 +185,11 @@ export function App() {
           </div>
         )}
         {!loading && !error && (
-          <Map boxes={filteredBoxes} darkMode={darkMode} />
+          <Map 
+            boxes={filteredBoxes} 
+            darkMode={darkMode}
+            onFetchAvailability={fetchBoxAvailability}
+          />
         )}
       </main>
     </div>
