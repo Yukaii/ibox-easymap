@@ -37,14 +37,21 @@ jobs:
           echo "Fetched $RECORD_COUNT iBox box locations"
           echo "File size: $FILE_SIZE"
 
-      - name: Check for changes
+      - name: Check for changes and migrate old files
         id: check_changes
         run: |
-          if ! git diff --quiet ibox-boxes.json 2>/dev/null || [ ! -f ibox-boxes.json ]; then
+          # Check if this is a migration from old filenames
+          if [ -f ipost-boxes.json ] && [ ! -f ibox-boxes.json ]; then
+            echo "Migrating from old ipost-* filenames to ibox-*"
             echo "changed=true" >> $GITHUB_OUTPUT
+            echo "migrate=true" >> $GITHUB_OUTPUT
+          elif [ ! -f ibox-boxes.json ] || ! git diff --quiet ibox-boxes.json 2>/dev/null; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "migrate=false" >> $GITHUB_OUTPUT
             echo "Changes detected in iBox box data"
           else
             echo "changed=false" >> $GITHUB_OUTPUT
+            echo "migrate=false" >> $GITHUB_OUTPUT
             echo "No changes detected"
           fi
 
@@ -60,14 +67,30 @@ jobs:
           # Clean up checked out files from main
           rm -f crawler.ts
 
+          # Remove old filenames if they exist (migration)
+          if [ -f ipost-boxes.json ]; then
+            git rm -f ipost-boxes.json ipost-summary.json 2>/dev/null || true
+          fi
+
           git add ibox-boxes.json ibox-summary.json
 
-          git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
-            -m "" \
-            -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
-            -m "- Last updated: $LAST_UPDATED" \
-            -m "" \
-            -m "🤖 Automated update via GitHub Actions"
+          if [ "${{ steps.check_changes.outputs.migrate }}" == "true" ]; then
+            git commit -m "Migrate data files: ipost-* -> ibox-*" \
+              -m "" \
+              -m "- Renamed ipost-boxes.json to ibox-boxes.json" \
+              -m "- Renamed ipost-summary.json to ibox-summary.json" \
+              -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
+              -m "- Last updated: $LAST_UPDATED" \
+              -m "" \
+              -m "🤖 Automated update via GitHub Actions"
+          else
+            git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
+              -m "" \
+              -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
+              -m "- Last updated: $LAST_UPDATED" \
+              -m "" \
+              -m "🤖 Automated update via GitHub Actions"
+          fi
 
           git push origin data
 

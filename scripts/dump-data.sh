@@ -17,11 +17,29 @@ echo -e "${GREEN}📦 Dumping iBox box data...${NC}"
 if [ -d "ibox-easymap-databranch" ]; then
     # Local development with worktree
     echo -e "${GREEN}📋 Copying from worktree...${NC}"
-    cp ibox-easymap-databranch/ibox-boxes.json public/ibox-boxes.json
+    # Try new filename first, fall back to old filename for migration
+    if [ -f "ibox-easymap-databranch/ibox-boxes.json" ]; then
+        cp ibox-easymap-databranch/ibox-boxes.json public/ibox-boxes.json
+    elif [ -f "ibox-easymap-databranch/ipost-boxes.json" ]; then
+        echo -e "${YELLOW}⚠️  Using legacy filename (ipost-boxes.json)${NC}"
+        cp ibox-easymap-databranch/ipost-boxes.json public/ibox-boxes.json
+    else
+        echo -e "${RED}❌ No data file found in worktree${NC}"
+        exit 1
+    fi
 elif git show-ref --verify --quiet refs/heads/data; then
     # GitHub Actions or data branch exists locally
     echo -e "${GREEN}📋 Copying from data branch...${NC}"
-    git show data:ibox-boxes.json > public/ibox-boxes.json
+    # Try new filename first, fall back to old filename for migration
+    if git show data:ibox-boxes.json > /dev/null 2>&1; then
+        git show data:ibox-boxes.json > public/ibox-boxes.json
+    elif git show data:ipost-boxes.json > /dev/null 2>&1; then
+        echo -e "${YELLOW}⚠️  Using legacy filename (ipost-boxes.json)${NC}"
+        git show data:ipost-boxes.json > public/ibox-boxes.json
+    else
+        echo -e "${RED}❌ No data file found in data branch${NC}"
+        exit 1
+    fi
 else
     echo -e "${RED}❌ No data source found.${NC}"
     echo -e "${YELLOW}Either:"
