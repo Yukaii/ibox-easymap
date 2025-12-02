@@ -11,7 +11,7 @@
     "dump-data": "bash scripts/dump-data.sh",
     "update-data": "bash scripts/update-data.sh",
     "setup-data": "bash scripts/setup-databranch.sh",
-    "deploy:worker": "cd workers && wrangler deploy"
+    "deploy:worker": "cd workers && wrangler deploy --env production"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.7",
