@@ -3,7 +3,7 @@ import MapLibre, { Source, Layer, Popup, NavigationControl, GeolocateControl } f
 import type { MapRef } from 'react-map-gl';
 import type { CircleLayer } from 'maplibre-gl';
 import type { IBoxBoxLocation, BoxSize } from './types';
-import { Navigation, Package, Loader2, ExternalLink } from 'lucide-react';
+import { Navigation, Package, Loader2, ExternalLink, X } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const SIZE_ORDER_MAP: Record<string, number> = {
@@ -216,7 +216,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
               setPopupInfo(null);
               setAvailability(null);
             }}
-            closeButton={true}
+            closeButton={false}
             closeOnClick={false}
             maxWidth="320px"
           >
@@ -231,7 +231,20 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                     {popupInfo.GenerationText}
                   </p>
                 </div>
-                <Package className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0" />
+                <div className="flex items-center gap-2 shrink-0">
+                  <Package className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPopupInfo(null);
+                      setAvailability(null);
+                    }}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800"
+                    aria-label="關閉"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
               
               {/* Location Info */}
@@ -347,7 +360,6 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
         <GeolocateControl 
           position="top-right"
           trackUserLocation={true}
-          showUserHeading={true}
         />
       </MapLibre>
     </div>
