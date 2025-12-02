@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo, useCallback } from 'react';
+import { useRef, useState, useMemo, useCallback, useEffect } from 'react';
 import MapLibre, { Source, Layer, Popup, NavigationControl, GeolocateControl } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl';
 import type { CircleLayer } from 'maplibre-gl';
@@ -63,14 +63,16 @@ interface MapComponentProps {
   boxes: IBoxBoxLocation[];
   darkMode: boolean;
   onFetchAvailability: (admId: string, countryName: string) => Promise<BoxSize[] | null>;
+  fitSignal: number;
 }
 
-export default function MapComponent({ boxes, darkMode, onFetchAvailability }: MapComponentProps) {
+export default function MapComponent({ boxes, darkMode, onFetchAvailability, fitSignal }: MapComponentProps) {
   const mapRef = useRef<MapRef>(null);
   const [popupInfo, setPopupInfo] = useState<IBoxBoxLocation | null>(null);
   const [availability, setAvailability] = useState<BoxSize[] | null>(null);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
   const [cursor, setCursor] = useState<string>('auto');
+  const [mapReady, setMapReady] = useState(false);
 
   // Convert boxes to GeoJSON
   const geojson = useMemo(() => ({
@@ -182,6 +184,48 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
   const totalFree = availability?.reduce((sum, info) => sum + info.FreeCount, 0) ?? 0;
   const totalBoxes = availability?.reduce((sum, info) => sum + info.TotalCount, 0) ?? 0;
 
+  const fitToFilteredBoxes = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const coords = boxes
+      .map((box) => [parseFloat(box.Longitude), parseFloat(box.Latitude)] as const)
+      .filter(([lng, lat]) =>
+        Number.isFinite(lng) &&
+        Number.isFinite(lat) &&
+        Math.abs(lat) <= 90 &&
+        Math.abs(lng) <= 180
+      );
+
+    if (coords.length === 0) {
+      map.flyTo({ center: [121.0, 23.5], zoom: 7, duration: 500 });
+      return;
+    }
+
+    if (coords.length === 1) {
+      map.flyTo({ center: coords[0], zoom: 14, duration: 500 });
+      return;
+    }
+
+    const lngs = coords.map(([lng]) => lng);
+    const lats = coords.map(([, lat]) => lat);
+    const bounds: [[number, number], [number, number]] = [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ];
+
+    map.fitBounds(bounds, {
+      padding: { top: 80, bottom: 200, left: 80, right: 80 },
+      duration: 700,
+      maxZoom: 14,
+    });
+  }, [boxes]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    fitToFilteredBoxes();
+  }, [mapReady, fitSignal, fitToFilteredBoxes]);
+
   return (
     <div className="absolute inset-0">
       <MapLibre
@@ -198,6 +242,10 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         cursor={cursor}
+        onLoad={() => {
+          setMapReady(true);
+          fitToFilteredBoxes();
+        }}
       >
         <Source
           id="ibox-boxes"

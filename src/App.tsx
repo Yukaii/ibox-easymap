@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Map from './Map';
 import type { IBoxBoxLocation } from './types';
 import { fetchBoxAvailability } from './api';
-import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight } from 'lucide-react';
+import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight, Navigation, RotateCcw } from 'lucide-react';
 import './index.css';
 
 export function App() {
@@ -18,7 +18,27 @@ export function App() {
   });
   const [showInfo, setShowInfo] = useState(false);
   const [selectedCounty, setSelectedCounty] = useState<string>('all');
+  const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [counties, setCounties] = useState<string[]>([]);
+  const [skipNextFit, setSkipNextFit] = useState(false);
+  const [fitSignal, setFitSignal] = useState(0);
+
+  const regions = useMemo(() => {
+    if (selectedCounty === 'all') return [];
+    return [...new Set(
+      boxes
+        .filter((box) => box.country === selectedCounty)
+        .map((box) => box.city)
+    )].sort();
+  }, [boxes, selectedCounty]);
+
+  const clearFilters = () => {
+    setSkipNextFit(true);
+    setSelectedCounty('all');
+    setSelectedRegion('all');
+    setSearchTerm('');
+  };
+
 
   useEffect(() => {
     localStorage.setItem('darkMode', darkMode.toString());
@@ -49,11 +69,20 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    setSelectedRegion('all');
+  }, [selectedCounty]);
+
+  useEffect(() => {
     let filtered = boxes;
     
     // Filter by county
     if (selectedCounty !== 'all') {
       filtered = filtered.filter(box => box.country === selectedCounty);
+    }
+
+    // Filter by region (town/city)
+    if (selectedRegion !== 'all') {
+      filtered = filtered.filter(box => box.city === selectedRegion);
     }
     
     // Filter by search term
@@ -69,7 +98,13 @@ export function App() {
     }
     
     setFilteredBoxes(filtered);
-  }, [searchTerm, boxes, selectedCounty]);
+
+    if (skipNextFit) {
+      setSkipNextFit(false);
+    } else {
+      setFitSignal((signal) => signal + 1);
+    }
+  }, [searchTerm, boxes, selectedCounty, selectedRegion, skipNextFit]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -128,49 +163,82 @@ export function App() {
 
       {/* Filter Bar */}
       <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <input
-              type="text"
-              placeholder="搜尋郵箱名稱、地址..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-teal-400"
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          
-          {/* County Filter */}
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
-            <div className="relative">
-              <select
-                value={selectedCounty}
-                onChange={(e) => setSelectedCounty(e.target.value)}
-                className="appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
-              >
-                <option value="all">全部縣市</option>
-                {counties.map(county => (
-                  <option key={county} value={county}>{county}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            {/* County Filter */}
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
+              <div className="relative">
+                <select
+                  value={selectedCounty}
+                  onChange={(e) => setSelectedCounty(e.target.value)}
+                  className="appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
+                >
+                  <option value="all">全部縣市</option>
+                  {counties.map(county => (
+                    <option key={county} value={county}>{county}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+              </div>
             </div>
+
+            {/* Region Filter */}
+            <div className="flex items-center gap-2">
+              <Navigation className="h-4 w-4 text-neutral-400 hidden sm:block" />
+              <div className="relative">
+                <select
+                  value={selectedRegion}
+                  onChange={(e) => setSelectedRegion(e.target.value)}
+                  disabled={regions.length === 0}
+                  className={`appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white ${
+                    regions.length === 0 ? 'cursor-not-allowed opacity-70 text-neutral-400 dark:text-neutral-500' : ''
+                  }`}
+                >
+                  <option value="all">{selectedCounty === 'all' ? '先選縣市' : '全部鄉鎮市區'}</option>
+                  {regions.map(region => (
+                    <option key={region} value={region}>{region}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+              </div>
+            </div>
+
+            {/* Mobile count */}
+            <span className="text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
+              顯示 {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
+            </span>
           </div>
-          
-          {/* Mobile count */}
-          <span className="text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
-            顯示 {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
-          </span>
+
+          {/* Search Input (right on desktop) */}
+          <div className="relative flex w-full sm:max-w-md items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+              <input
+                type="text"
+                placeholder="搜尋郵箱名稱、地址..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-teal-400"
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:border-teal-300 hover:bg-teal-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-teal-500/70 dark:hover:bg-neutral-800"
+            >
+              <RotateCcw className="h-4 w-4" />
+              清除篩選
+            </button>
+          </div>
         </div>
       </div>
 
@@ -258,6 +326,7 @@ export function App() {
             boxes={filteredBoxes} 
             darkMode={darkMode}
             onFetchAvailability={fetchBoxAvailability}
+            fitSignal={fitSignal}
           />
         )}
       </main>
