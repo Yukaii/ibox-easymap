@@ -1,4 +1,4 @@
-name: Update iPost Box Data
+name: Update iBox Box Data
 
 on:
   schedule:
@@ -28,21 +28,21 @@ jobs:
 
       - name: Run crawler
         run: |
-          echo "Fetching iPost box location data..."
+          echo "Fetching iBox box location data..."
           bun run crawler.ts
 
           # Display stats
-          RECORD_COUNT=$(jq 'length' ipost-boxes.json)
-          FILE_SIZE=$(du -h ipost-boxes.json | cut -f1)
-          echo "Fetched $RECORD_COUNT iPost box locations"
+          RECORD_COUNT=$(jq 'length' ibox-boxes.json)
+          FILE_SIZE=$(du -h ibox-boxes.json | cut -f1)
+          echo "Fetched $RECORD_COUNT iBox box locations"
           echo "File size: $FILE_SIZE"
 
       - name: Check for changes
         id: check_changes
         run: |
-          if ! git diff --quiet ipost-boxes.json 2>/dev/null || [ ! -f ipost-boxes.json ]; then
+          if ! git diff --quiet ibox-boxes.json 2>/dev/null || [ ! -f ibox-boxes.json ]; then
             echo "changed=true" >> $GITHUB_OUTPUT
-            echo "Changes detected in iPost box data"
+            echo "Changes detected in iBox box data"
           else
             echo "changed=false" >> $GITHUB_OUTPUT
             echo "No changes detected"
@@ -54,17 +54,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          RECORD_COUNT=$(jq 'length' ipost-boxes.json)
-          LAST_UPDATED=$(jq -r '.lastUpdated' ipost-summary.json)
+          RECORD_COUNT=$(jq 'length' ibox-boxes.json)
+          LAST_UPDATED=$(jq -r '.lastUpdated' ibox-summary.json)
 
           # Clean up checked out files from main
           rm -f crawler.ts
 
-          git add ipost-boxes.json ipost-summary.json
+          git add ibox-boxes.json ibox-summary.json
 
           git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
             -m "" \
-            -m "- Updated iPost box locations: $RECORD_COUNT boxes" \
+            -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
             -m "- Last updated: $LAST_UPDATED" \
             -m "" \
             -m "🤖 Automated update via GitHub Actions"
