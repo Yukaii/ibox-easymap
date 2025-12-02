@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import Map from './Map';
-import type { IBoxBoxLocation, BoxSize } from './types';
+import type { IBoxBoxLocation } from './types';
 import { fetchBoxAvailability } from './api';
-import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown } from 'lucide-react';
+import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight } from 'lucide-react';
 import './index.css';
 
 export function App() {
@@ -71,6 +71,22 @@ export function App() {
     setFilteredBoxes(filtered);
   }, [searchTerm, boxes, selectedCounty]);
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setShowInfo(false);
+      }
+    }
+
+    if (showInfo) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showInfo]);
+
   return (
     <div className="flex flex-col h-screen w-full bg-white dark:bg-black">
       {/* Navbar */}
@@ -95,6 +111,7 @@ export function App() {
                 : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
             }`}
             aria-label="資訊"
+            aria-haspopup="dialog"
             aria-pressed={showInfo}
           >
             <Info className="h-4 w-4" />
@@ -157,19 +174,68 @@ export function App() {
         </div>
       </div>
 
-      {/* Info Panel */}
+      {/* Info Modal */}
       {showInfo && (
-        <div className="border-b border-neutral-200 bg-teal-50 px-4 py-4 dark:border-neutral-800 dark:bg-teal-950/30" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
-          <div className="space-y-2 text-sm">
-            <p className="text-neutral-700 dark:text-neutral-300">
-              <strong>資料來源:</strong> 中華郵政ｉ郵箱位置查詢系統
-            </p>
-            <p className="text-neutral-700 dark:text-neutral-300">
-              <strong>說明:</strong> 點擊地圖上的郵箱圖示可查看詳細資訊，並可即時查詢箱格可用數量。
-            </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              位置資料每月更新一次，箱格可用數量為點擊時即時查詢。
-            </p>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
+          onClick={() => setShowInfo(false)}
+        >
+          <div
+            className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950"
+            role="dialog"
+            aria-modal="true"
+            aria-label="關於本服務"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowInfo(false)}
+              className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
+              aria-label="關閉資訊"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">
+                <Info className="h-5 w-5" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">ｉ郵箱地圖</h2>
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                  地圖資料取自中華郵政ｉ郵箱位置查詢系統。點擊地圖圖示可查看詳細資訊與當前可用箱格。
+                </p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  位置資料每月更新一次，箱格可用數量為點擊時即時查詢。
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/60">
+                <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">延伸</p>
+                <div className="mt-3 space-y-2">
+                  <a
+                    href="https://github.com/Yukaii/ibox-easymap/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex items-center justify-between rounded-lg border border-transparent bg-white px-4 py-3 text-sm font-medium text-neutral-800 transition hover:border-teal-300 hover:bg-teal-50 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:border-teal-600/60 dark:hover:bg-teal-900/40"
+                  >
+                    <span>GitHub 原始碼</span>
+                    <ArrowUpRight className="h-4 w-4 text-neutral-400 transition group-hover:text-teal-600 dark:group-hover:text-teal-300" />
+                  </a>
+                  <a
+                    href="https://garbage.yukai.dev/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex items-center justify-between rounded-lg border border-transparent bg-white px-4 py-3 text-sm font-medium text-neutral-800 transition hover:border-teal-300 hover:bg-teal-50 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:border-teal-600/60 dark:hover:bg-teal-900/40"
+                  >
+                    <span>垃圾車地圖（另一個小工具）</span>
+                    <ArrowUpRight className="h-4 w-4 text-neutral-400 transition group-hover:text-teal-600 dark:group-hover:text-teal-300" />
+                  </a>
+                </div>
+              </div>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">按 Esc 或點背景即可關閉此視窗。</p>
+            </div>
           </div>
         </div>
       )}
