@@ -32,11 +32,32 @@ echo -e "${GREEN}📁 Moving data to data branch...${NC}"
 mv ibox-boxes.json ibox-easymap-databranch/
 mv ibox-summary.json ibox-easymap-databranch/
 
+# Check if migration is needed (old filenames exist)
+MIGRATE=false
+if [ -f "ibox-easymap-databranch/ipost-boxes.json" ]; then
+    echo -e "${YELLOW}🔄 Migrating from old filenames (ipost-* -> ibox-*)${NC}"
+    MIGRATE=true
+fi
+
 # Commit the data
 echo -e "${GREEN}📝 Committing data...${NC}"
 cd ibox-easymap-databranch
-git add .
-git commit -m "Update iBox box data - ${DATE}"
+
+# Remove old files if they exist
+if [ "$MIGRATE" = true ]; then
+    git rm -f ipost-boxes.json ipost-summary.json 2>/dev/null || true
+fi
+
+git add ibox-boxes.json ibox-summary.json
+
+if [ "$MIGRATE" = true ]; then
+    git commit -m "Migrate data files: ipost-* -> ibox-* - ${DATE}" \
+        -m "" \
+        -m "- Renamed ipost-boxes.json to ibox-boxes.json" \
+        -m "- Renamed ipost-summary.json to ibox-summary.json"
+else
+    git commit -m "Update iBox box data - ${DATE}"
+fi
 cd ..
 
 # Dump data for development

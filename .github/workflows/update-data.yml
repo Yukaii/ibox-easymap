@@ -40,12 +40,19 @@ jobs:
       - name: Check for changes and migrate old files
         id: check_changes
         run: |
-          # Check if this is a migration from old filenames
-          if [ -f ipost-boxes.json ] && [ ! -f ibox-boxes.json ]; then
+          # Check if old files exist in git (migration scenario)
+          OLD_FILES_IN_GIT=$(git ls-files ipost-boxes.json ipost-summary.json 2>/dev/null | wc -l)
+          
+          if [ "$OLD_FILES_IN_GIT" -gt 0 ]; then
             echo "Migrating from old ipost-* filenames to ibox-*"
             echo "changed=true" >> $GITHUB_OUTPUT
             echo "migrate=true" >> $GITHUB_OUTPUT
-          elif [ ! -f ibox-boxes.json ] || ! git diff --quiet ibox-boxes.json 2>/dev/null; then
+          elif ! git ls-files --error-unmatch ibox-boxes.json > /dev/null 2>&1; then
+            # New file doesn't exist in git yet (first run or post-migration)
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "migrate=false" >> $GITHUB_OUTPUT
+            echo "New ibox-boxes.json file will be added"
+          elif ! git diff --quiet ibox-boxes.json 2>/dev/null; then
             echo "changed=true" >> $GITHUB_OUTPUT
             echo "migrate=false" >> $GITHUB_OUTPUT
             echo "Changes detected in iBox box data"
