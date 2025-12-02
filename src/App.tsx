@@ -77,7 +77,7 @@ export function App() {
       <nav className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <Package className="h-5 w-5 text-teal-600 dark:text-teal-400" />
             <h1 className="text-base font-bold text-black dark:text-white sm:text-lg">
               ｉ郵箱地圖
             </h1>
@@ -91,7 +91,7 @@ export function App() {
             onClick={() => setShowInfo(!showInfo)}
             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
               showInfo 
-                ? 'border-blue-500 bg-blue-50 text-blue-600 dark:border-blue-400 dark:bg-blue-950 dark:text-blue-400' 
+                ? 'border-teal-500 bg-teal-50 text-teal-600 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-400' 
                 : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
             }`}
             aria-label="資訊"
@@ -120,7 +120,7 @@ export function App() {
               placeholder="搜尋郵箱名稱、地址..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-blue-400"
+              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-teal-400"
             />
             {searchTerm && (
               <button
@@ -138,7 +138,7 @@ export function App() {
             <select
               value={selectedCounty}
               onChange={(e) => setSelectedCounty(e.target.value)}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
             >
               <option value="all">全部縣市</option>
               {counties.map(county => (
@@ -156,7 +156,7 @@ export function App() {
 
       {/* Info Panel */}
       {showInfo && (
-        <div className="border-b border-neutral-200 bg-blue-50 px-4 py-4 dark:border-neutral-800 dark:bg-blue-950/30" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
+        <div className="border-b border-neutral-200 bg-teal-50 px-4 py-4 dark:border-neutral-800 dark:bg-teal-950/30" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
           <div className="space-y-2 text-sm">
             <p className="text-neutral-700 dark:text-neutral-300">
               <strong>資料來源:</strong> 中華郵政ｉ郵箱位置查詢系統
@@ -175,7 +175,7 @@ export function App() {
       <main className="relative flex-1 overflow-hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-white dark:bg-black z-50">
-            <div className="w-12 h-12 border-4 border-neutral-200 dark:border-neutral-800 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin" />
+            <div className="w-12 h-12 border-4 border-neutral-200 dark:border-neutral-800 border-t-teal-600 dark:border-t-teal-400 rounded-full animate-spin" />
             <p className="mt-4 text-neutral-600 dark:text-neutral-400">載入中...</p>
           </div>
         )}

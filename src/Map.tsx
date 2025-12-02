@@ -39,28 +39,29 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
     })),
   }), [boxes]);
 
-  // Cluster layer styles
+  // Cluster layer styles - using i郵箱 teal colors
   const clusterLayer: CircleLayer = useMemo(() => ({
     id: 'clusters',
     type: 'circle',
     source: 'ipost-boxes',
     filter: ['has', 'point_count'],
     paint: {
-      'circle-color': ['step', ['get', 'point_count'], '#3b82f6', 10, '#2563eb', 30, '#1e40af'],
+      // i郵箱 teal: #1bbabc (light) -> #0e9a9c (medium) -> #008080 (dark)
+      'circle-color': ['step', ['get', 'point_count'], '#1bbabc', 10, '#0e9a9c', 30, '#008080'],
       'circle-radius': ['step', ['get', 'point_count'], 18, 10, 24, 30, 32],
       'circle-stroke-width': 2,
       'circle-stroke-color': darkMode ? '#262626' : '#ffffff',
     },
   }), [darkMode]);
 
-  // Unclustered point layer
+  // Unclustered point layer - using i郵箱 teal
   const unclusteredPointLayer: CircleLayer = useMemo(() => ({
     id: 'unclustered-point',
     type: 'circle',
     source: 'ipost-boxes',
     filter: ['!', ['has', 'point_count']],
     paint: {
-      'circle-color': '#3b82f6',
+      'circle-color': '#1bbabc',
       'circle-radius': 8,
       'circle-stroke-width': 2,
       'circle-stroke-color': darkMode ? '#262626' : '#ffffff',
@@ -194,7 +195,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                     {popupInfo.GenerationText}
                   </p>
                 </div>
-                <Package className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <Package className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0" />
               </div>
               
               {/* Location Info */}
@@ -228,7 +229,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                 
                 {loadingAvailability ? (
                   <div className="flex items-center justify-center py-4">
-                    <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                    <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
                     <span className="ml-2 text-xs text-neutral-500">查詢中...</span>
                   </div>
                 ) : availability ? (
@@ -279,7 +280,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                   href={`https://www.google.com/maps/dir/?api=1&destination=${popupInfo.Latitude},${popupInfo.Longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium rounded-lg transition-colors"
                 >
                   <Navigation className="h-3.5 w-3.5" />
                   導航
@@ -305,23 +306,6 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
           showUserHeading={true}
         />
       </MapLibre>
-
-      {/* Legend */}
-      <div className="absolute bottom-4 left-4 z-10 rounded-xl border border-neutral-200 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95">
-        <div className="flex items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5">
-            <div className="h-3 w-3 rounded-full bg-blue-500 ring-2 ring-white dark:ring-neutral-800"></div>
-            <span className="text-neutral-600 dark:text-neutral-400">ｉ郵箱</span>
-          </div>
-          <span className="text-neutral-300 dark:text-neutral-600">|</span>
-          <div className="flex items-center gap-1.5">
-            <div className="h-5 w-5 rounded-full bg-blue-600 flex items-center justify-center text-[10px] text-white font-medium">
-              5
-            </div>
-            <span className="text-neutral-600 dark:text-neutral-400">群組</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
