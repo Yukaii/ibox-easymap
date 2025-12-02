@@ -1,6 +1,9 @@
 import type { IPostBoxLocation, BoxSize } from './types';
 
-const BASE_URL = 'https://ezpost.post.gov.tw/ibox/E_MAP';
+// Use proxy in development, direct URL needs a serverless function in production
+const API_BASE = import.meta.env.DEV 
+  ? '/api/ipost' 
+  : '/api/ipost'; // In production, this should point to your proxy (e.g., Cloudflare Worker)
 
 interface FilterMapResponse {
   ADMId: string;
@@ -26,7 +29,7 @@ export async function fetchNearbyAvailability(
   }
 
   try {
-    const response = await fetch(`${BASE_URL}/filterMapData2`, {
+    const response = await fetch(`${API_BASE}/filterMapData2`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -70,7 +73,7 @@ export async function fetchBoxAvailability(
   countryName: string
 ): Promise<BoxSize[] | null> {
   try {
-    const response = await fetch(`${BASE_URL}/filterMapData2`, {
+    const response = await fetch(`${API_BASE}/filterMapData2`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

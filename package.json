@@ -10,7 +10,8 @@
     "crawl": "bun run crawler.ts",
     "dump-data": "bash scripts/dump-data.sh",
     "update-data": "bash scripts/update-data.sh",
-    "setup-data": "bash scripts/setup-databranch.sh"
+    "setup-data": "bash scripts/setup-databranch.sh",
+    "deploy:worker": "cd workers && wrangler deploy"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.7",
