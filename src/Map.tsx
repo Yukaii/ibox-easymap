@@ -30,6 +30,14 @@ const SIZE_LABELS: Record<string, string> = {
 
 const sizeKey = (size: BoxSize) => `${size.Width}x${size.High}x${size.Deep}`;
 
+const formatDimensionCm = (value: number) => {
+  const cmValue = value / 10;
+  return Number.isInteger(cmValue) ? cmValue.toString() : cmValue.toFixed(1);
+};
+
+const formatSizeCm = (size: BoxSize) => 
+  `${formatDimensionCm(size.Width)}×${formatDimensionCm(size.High)}×${formatDimensionCm(size.Deep)}`;
+
 function sortAvailabilityBySize(sizes: BoxSize[]) {
   return [...sizes].sort((a, b) => {
     const keyA = sizeKey(a);
@@ -308,7 +316,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                               </span>
                             )}
                             <span>
-                              {sizeInfo.Width}×{sizeInfo.High}×{sizeInfo.Deep} mm
+                              {formatSizeCm(sizeInfo)} cm
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
