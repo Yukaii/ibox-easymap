@@ -1,21 +1,53 @@
-# bun-react-tailwind-shadcn-template
+# ipost-easymap
 
-To install dependencies:
+一個更好的 i郵箱地圖
+
+## Project Status
+
+🚧 **Work in Progress** - 開發中
+
+## Features
+
+- 📍 全台 i郵箱據點地圖顯示
+- 🔍 依名稱、地址搜尋郵箱
+- 🏙️ 依縣市篩選
+- 📦 即時查詢箱格可用數量
+- 🌙 深色模式支援
+- 📱 響應式設計，支援行動裝置
+
+## Tech Stack
+
+- [Bun](https://bun.sh) - JavaScript runtime
+- [React 19](https://react.dev) - UI framework
+- [Vite](https://vitejs.dev) - Build tool
+- [MapLibre GL](https://maplibre.org) - Map rendering
+- [Tailwind CSS](https://tailwindcss.com) - Styling
+- [Cloudflare Workers](https://workers.cloudflare.com) - API proxy
+
+## Getting Started
+
+安裝依賴：
 
 ```bash
 bun install
 ```
 
-To start a development server:
+啟動開發伺服器：
 
 ```bash
 bun dev
 ```
 
-To run for production:
+## Scripts
 
-```bash
-bun start
-```
+| Command | Description |
+|---------|-------------|
+| `bun dev` | 啟動開發伺服器 |
+| `bun build` | 建置生產版本 |
+| `bun run crawl` | 爬取 i郵箱資料 |
+| `bun run update-data` | 更新據點資料 |
+| `bun run deploy:worker` | 部署 Cloudflare Worker |
 
-This project was created using `bun init` in bun v1.3.2. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+## Data Source
+
+資料來源：中華郵政 i郵箱位置查詢系統
