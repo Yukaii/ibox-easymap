@@ -28230,6 +28230,21 @@
     "GenerationText": "三代櫃"
   },
   {
+    "ADMId": "577",
+    "ADMName": "大社郵局(C)ｉ郵箱",
+    "ADMLocation": "入口左側",
+    "ADMAlias": "大社郵局(C)ｉ郵箱",
+    "country": "高雄市",
+    "city": "大社區",
+    "address": "自強街9號",
+    "Longitude": "120.293507",
+    "Latitude": "22.690287",
+    "zip": "815",
+    "AllAddress": "高雄市大社區自強街9號",
+    "iBoxGeneration": 3,
+    "GenerationText": "三代櫃"
+  },
+  {
     "ADMId": "579",
     "ADMName": "高餐大勤樸樓ｉ郵箱",
     "ADMLocation": "勤樸樓(第二宿舍)外走道",
