@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Map from './Map';
 import type { IBoxBoxLocation } from './types';
 import { fetchBoxAvailability } from './api';
-import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight, Navigation, RotateCcw } from 'lucide-react';
+import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Filter } from 'lucide-react';
 import './index.css';
 
 export function App() {
@@ -22,6 +22,7 @@ export function App() {
   const [counties, setCounties] = useState<string[]>([]);
   const [skipNextFit, setSkipNextFit] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   const regions = useMemo(() => {
     if (selectedCounty === 'all') return [];
@@ -139,6 +140,18 @@ export function App() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+            className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors sm:hidden ${
+              isMobileFiltersOpen
+                ? 'border-teal-500 bg-teal-50 text-teal-600 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-400'
+                : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
+            }`}
+            aria-label="篩選與搜尋"
+            aria-pressed={isMobileFiltersOpen}
+          >
+            <Filter className="h-4 w-4" />
+          </button>
+          <button
             onClick={() => setShowInfo(!showInfo)}
             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
               showInfo 
@@ -162,45 +175,52 @@ export function App() {
       </nav>
 
       {/* Filter Bar */}
-      <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
+      <div 
+        className={`border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 sm:static sm:block sm:shadow-none sm:z-auto ${
+          isMobileFiltersOpen ? 'absolute left-0 right-0 top-[61px] z-20 shadow-lg' : 'hidden'
+        }`}
+        style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            {/* County Filter */}
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
-              <div className="relative">
-                <select
-                  value={selectedCounty}
-                  onChange={(e) => setSelectedCounty(e.target.value)}
-                  className="appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
-                >
-                  <option value="all">全部縣市</option>
-                  {counties.map(county => (
-                    <option key={county} value={county}>{county}</option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+              {/* County Filter */}
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
+                <div className="relative w-full sm:w-auto">
+                  <select
+                    value={selectedCounty}
+                    onChange={(e) => setSelectedCounty(e.target.value)}
+                    className="w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white sm:w-auto"
+                  >
+                    <option value="all">全部縣市</option>
+                    {counties.map(county => (
+                      <option key={county} value={county}>{county}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+                </div>
               </div>
-            </div>
 
-            {/* Region Filter */}
-            <div className="flex items-center gap-2">
-              <Navigation className="h-4 w-4 text-neutral-400 hidden sm:block" />
-              <div className="relative">
-                <select
-                  value={selectedRegion}
-                  onChange={(e) => setSelectedRegion(e.target.value)}
-                  disabled={regions.length === 0}
-                  className={`appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white ${
-                    regions.length === 0 ? 'cursor-not-allowed opacity-70 text-neutral-400 dark:text-neutral-500' : ''
-                  }`}
-                >
-                  <option value="all">{selectedCounty === 'all' ? '先選縣市' : '全部鄉鎮市區'}</option>
-                  {regions.map(region => (
-                    <option key={region} value={region}>{region}</option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+              {/* Region Filter */}
+              <div className="flex items-center gap-2">
+                <Navigation className="h-4 w-4 text-neutral-400 hidden sm:block" />
+                <div className="relative w-full sm:w-auto">
+                  <select
+                    value={selectedRegion}
+                    onChange={(e) => setSelectedRegion(e.target.value)}
+                    disabled={regions.length === 0}
+                    className={`w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white sm:w-auto ${
+                      regions.length === 0 ? 'cursor-not-allowed opacity-70 text-neutral-400 dark:text-neutral-500' : ''
+                    }`}
+                  >
+                    <option value="all">{selectedCounty === 'all' ? '先選縣市' : '全部鄉鎮市區'}</option>
+                    {regions.map(region => (
+                      <option key={region} value={region}>{region}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+                </div>
               </div>
             </div>
 
