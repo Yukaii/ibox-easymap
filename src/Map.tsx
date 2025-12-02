@@ -6,6 +6,41 @@ import type { IBoxBoxLocation, BoxSize } from './types';
 import { Navigation, Package, Loader2, ExternalLink } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
+const SIZE_ORDER_MAP: Record<string, number> = {
+  '340x270x470': 0,
+  '340x170x470': 1,
+  '140x170x470': 2,
+};
+
+const SIZE_LABELS: Record<string, string> = {
+  '340x270x470': '大箱',
+  '340x170x470': '中箱',
+  '140x170x470': '小箱',
+};
+
+const sizeKey = (size: BoxSize) => `${size.Width}x${size.High}x${size.Deep}`;
+
+function sortAvailabilityBySize(sizes: BoxSize[]) {
+  return [...sizes].sort((a, b) => {
+    const keyA = sizeKey(a);
+    const keyB = sizeKey(b);
+    const orderA = SIZE_ORDER_MAP[keyA];
+    const orderB = SIZE_ORDER_MAP[keyB];
+
+    if (orderA !== undefined && orderB !== undefined) {
+      return orderA - orderB;
+    }
+    if (orderA !== undefined) return -1;
+    if (orderB !== undefined) return 1;
+
+    const volumeA = a.Width * a.High * a.Deep;
+    const volumeB = b.Width * b.High * b.Deep;
+    return volumeB - volumeA;
+  });
+}
+
+const getSizeLabel = (size: BoxSize) => SIZE_LABELS[sizeKey(size)];
+
 interface MapComponentProps {
   boxes: IBoxBoxLocation[];
   darkMode: boolean;
@@ -105,12 +140,13 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
         // Fetch real-time availability
         try {
           const result = await onFetchAvailability(box.ADMId, box.country);
-          setAvailability(result);
+          setAvailability(result ? sortAvailabilityBySize(result) : null);
         } catch (error) {
           console.error('Failed to fetch availability:', error);
         } finally {
           setLoadingAvailability(false);
         }
+
       }
     }
   }, [boxes, onFetchAvailability]);
@@ -238,12 +274,20 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability }: M
                       const available = sizeInfo.FreeCount;
                       const total = sizeInfo.TotalCount;
                       const percentage = total > 0 ? (available / total) * 100 : 0;
+                      const sizeLabel = getSizeLabel(sizeInfo);
                       
                       return (
                         <div key={idx} className="flex items-center justify-between text-xs">
-                          <span className="text-neutral-600 dark:text-neutral-400">
-                            {sizeInfo.Width}×{sizeInfo.High}×{sizeInfo.Deep} mm
-                          </span>
+                          <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
+                            {sizeLabel && (
+                              <span className="inline-flex items-center rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                                {sizeLabel}
+                              </span>
+                            )}
+                            <span>
+                              {sizeInfo.Width}×{sizeInfo.High}×{sizeInfo.Deep} mm
+                            </span>
+                          </div>
                           <div className="flex items-center gap-2">
                             <div className="w-16 h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
                               <div 
