@@ -1,6 +1,6 @@
 #!/bin/bash
 # dump-data.sh - Dump data from data branch to public folder
-# Similar to taipei-trash workflow
+# Works with both local worktree and GitHub Actions
 
 set -e
 
@@ -10,24 +10,29 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-echo -e "${GREEN}📦 Dumping iPost box data from data branch...${NC}"
+echo -e "${GREEN}📦 Dumping iPost box data...${NC}"
 
-# Check if worktree exists
-if [ ! -d "ipost-easymap-databranch" ]; then
-    echo -e "${YELLOW}⚠️  Worktree not found. Creating...${NC}"
-    
-    # Check if data branch exists
-    if git show-ref --verify --quiet refs/heads/data; then
-        git worktree add ipost-easymap-databranch data
-    else
-        echo -e "${RED}❌ Data branch does not exist.${NC}"
-        echo -e "${YELLOW}Run 'bash scripts/setup-databranch.sh' first to create it.${NC}"
-        exit 1
-    fi
+# Check if we're in GitHub Actions (data branch already checked out to a different path)
+# or if we have a local worktree
+if [ -d "ipost-easymap-databranch" ]; then
+    # Local development with worktree
+    echo -e "${GREEN}📋 Copying from worktree...${NC}"
+    cp ipost-easymap-databranch/ipost-boxes.json public/ipost-boxes.json
+elif git show-ref --verify --quiet refs/heads/data; then
+    # GitHub Actions or data branch exists locally
+    echo -e "${GREEN}📋 Copying from data branch...${NC}"
+    git show data:ipost-boxes.json > public/ipost-boxes.json
+else
+    echo -e "${RED}❌ No data source found.${NC}"
+    echo -e "${YELLOW}Either:"
+    echo -e "  1. Run 'bash scripts/setup-databranch.sh' to create the worktree"
+    echo -e "  2. Or run 'git fetch origin data:data' to fetch the data branch${NC}"
+    exit 1
 fi
 
-# Copy data files
-echo -e "${GREEN}📋 Copying data files...${NC}"
-cp ipost-easymap-databranch/ipost-boxes.json public/ipost-boxes.json
-
-echo -e "${GREEN}✅ Done! Data dumped to public/ipost-boxes.json${NC}"
+# Show stats
+RECORD_COUNT=$(jq 'length' public/ipost-boxes.json)
+FILE_SIZE=$(du -h public/ipost-boxes.json | cut -f1)
+echo -e "${GREEN}✅ Done!${NC}"
+echo -e "  Records: $RECORD_COUNT"
+echo -e "  File size: $FILE_SIZE"

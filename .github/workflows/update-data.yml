@@ -1,0 +1,77 @@
+name: Update iPost Box Data
+
+on:
+  schedule:
+    # Run on the 1st day of every month at 3:00 AM UTC (11:00 AM Taipei Time)
+    - cron: '0 3 1 * *'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout data branch
+        uses: actions/checkout@v4
+        with:
+          ref: data
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Fetch crawler script from main branch
+        run: |
+          git fetch origin main
+          git checkout origin/main -- crawler.ts
+
+      - name: Run crawler
+        run: |
+          echo "Fetching iPost box location data..."
+          bun run crawler.ts
+
+          # Display stats
+          RECORD_COUNT=$(jq 'length' ipost-boxes.json)
+          FILE_SIZE=$(du -h ipost-boxes.json | cut -f1)
+          echo "Fetched $RECORD_COUNT iPost box locations"
+          echo "File size: $FILE_SIZE"
+
+      - name: Check for changes
+        id: check_changes
+        run: |
+          if ! git diff --quiet ipost-boxes.json 2>/dev/null || [ ! -f ipost-boxes.json ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "Changes detected in iPost box data"
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "No changes detected"
+          fi
+
+      - name: Commit and push if changed
+        if: steps.check_changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          RECORD_COUNT=$(jq 'length' ipost-boxes.json)
+          LAST_UPDATED=$(jq -r '.lastUpdated' ipost-summary.json)
+
+          # Clean up checked out files from main
+          rm -f crawler.ts
+
+          git add ipost-boxes.json ipost-summary.json
+
+          git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
+            -m "" \
+            -m "- Updated iPost box locations: $RECORD_COUNT boxes" \
+            -m "- Last updated: $LAST_UPDATED" \
+            -m "" \
+            -m "🤖 Automated update via GitHub Actions"
+
+          git push origin data
+
+      - name: No changes detected
+        if: steps.check_changes.outputs.changed == 'false'
+        run: |
+          echo "Data is already up to date. No commit needed."

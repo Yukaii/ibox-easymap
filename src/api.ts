@@ -1,9 +1,8 @@
 import type { IPostBoxLocation, BoxSize } from './types';
 
-// Use proxy in development, direct URL needs a serverless function in production
-const API_BASE = import.meta.env.DEV 
-  ? '/api/ipost' 
-  : '/api/ipost'; // In production, this should point to your proxy (e.g., Cloudflare Worker)
+// Use proxy in development, configurable URL for production
+// Set VITE_API_BASE_URL in GitHub secrets/variables for production deployment
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/ipost';
 
 interface FilterMapResponse {
   ADMId: string;

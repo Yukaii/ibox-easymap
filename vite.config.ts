@@ -9,6 +9,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // Base path for GitHub Pages - change this if deploying to a subdirectory
+  // e.g., '/ipost-easymap/' for https://username.github.io/ipost-easymap/
+  base: '/',
   server: {
     port: 5173,
     proxy: {
@@ -20,5 +23,13 @@ export default defineConfig({
         secure: true,
       },
     },
+  },
+  build: {
+    // Output directory
+    outDir: 'dist',
+    // Generate source maps for debugging
+    sourcemap: false,
+    // Minify output
+    minify: 'esbuild',
   },
 });
