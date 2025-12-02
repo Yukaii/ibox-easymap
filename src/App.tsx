@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Map from './Map';
 import type { IBoxBoxLocation, BoxSize } from './types';
 import { fetchBoxAvailability } from './api';
-import { Search, Moon, Sun, Info, X, MapPin, Package } from 'lucide-react';
+import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown } from 'lucide-react';
 import './index.css';
 
 export function App() {
@@ -135,16 +135,19 @@ export function App() {
           {/* County Filter */}
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
-            <select
-              value={selectedCounty}
-              onChange={(e) => setSelectedCounty(e.target.value)}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
-            >
-              <option value="all">全部縣市</option>
-              {counties.map(county => (
-                <option key={county} value={county}>{county}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={selectedCounty}
+                onChange={(e) => setSelectedCounty(e.target.value)}
+                className="appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white"
+              >
+                <option value="all">全部縣市</option>
+                {counties.map(county => (
+                  <option key={county} value={county}>{county}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+            </div>
           </div>
           
           {/* Mobile count */}
