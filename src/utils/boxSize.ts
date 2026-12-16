@@ -12,6 +12,10 @@ const KNOWN_SIZES = [
   ['140x170x470', '小箱'],
 ] as const;
 
+/** `Width x High x Deep` of a size Chunghwa Post names; messages translate each (i18n/messages). */
+export type KnownSizeKey = (typeof KNOWN_SIZES)[number][0];
+export const KNOWN_SIZE_KEYS: readonly KnownSizeKey[] = KNOWN_SIZES.map(([key]) => key);
+
 const SIZE_ORDER = new Map<string, number>(KNOWN_SIZES.map(([key], index) => [key, index]));
 const SIZE_LABELS = new Map<string, string>(KNOWN_SIZES);
 
@@ -21,6 +25,12 @@ export const sizeKey = (size: Dimensions) => `${size.Width}x${size.High}x${size.
 
 /** The size's name (e.g. 中箱), or undefined for a size we don't know. */
 export const getSizeLabel = (size: Dimensions): string | undefined => SIZE_LABELS.get(sizeKey(size));
+
+/** The size's name from a locale's table (`messages.sizes`), or undefined for a size we don't know. */
+export function sizeName(size: Dimensions, names: Readonly<Record<KnownSizeKey, string>>): string | undefined {
+  const key = sizeKey(size);
+  return SIZE_ORDER.has(key) ? names[key as KnownSizeKey] : undefined;
+}
 
 /** Millimetres to centimetres, dropping a trailing `.0`. */
 export function formatDimensionCm(mm: number): string {
