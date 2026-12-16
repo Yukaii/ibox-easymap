@@ -1,17 +1,10 @@
 import type { BoxSize, IBoxBoxLocation } from './types';
-import type { AvailabilityRequest } from './utils/availabilityPlan';
+import { type AvailabilityRequest, parseAnswers, requestBody } from './utils/availabilityPlan';
 import { expandBox, type StoredBox } from './utils/box';
 
 // Use proxy in development, configurable URL for production
 // Set VITE_API_BASE_URL in GitHub secrets/variables for production deployment
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/ibox';
-
-interface FilterMapResponse {
-  ADMId: string;
-  ADMName: string;
-  AdmssInfo: BoxSize[] | null;
-  [key: string]: unknown;
-}
 
 declare global {
   interface Window {
@@ -45,34 +38,20 @@ export function fetchDataUpdated(): Promise<string | null> {
     .catch(() => null);
 }
 
-async function filterMapData(body: { countryName: string; cityName: string; ADMId: string }, signal?: AbortSignal) {
-  const response = await fetch(`${API_BASE}/filterMapData2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, address: '', Req_Origin: '', Req_Referer: '' }),
-    signal,
-  });
-  if (!response.ok) throw new Error(`filterMapData2: HTTP ${response.status}`);
-  const data: unknown = await response.json();
-  if (!Array.isArray(data)) throw new Error('filterMapData2: unexpected response');
-  return data as FilterMapResponse[];
-}
-
 /**
  * Live availability for one planned request (a whole district, or one box), as ADMId → sizes.
  * A district answer includes every box in it, not just the ones asked for; callers cache them
  * all. Throws on network or HTTP errors and on abort.
  */
 export async function fetchAvailability(request: AvailabilityRequest, signal?: AbortSignal): Promise<Map<string, BoxSize[]>> {
-  const data = await filterMapData(
-    request.kind === 'district'
-      ? { countryName: request.county, cityName: request.district, ADMId: '' }
-      : { countryName: request.county, cityName: '', ADMId: request.id },
+  const response = await fetch(`${API_BASE}/filterMapData2`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(requestBody(request)),
     signal,
-  );
-  const answers = new Map<string, BoxSize[]>();
-  for (const box of data) if (box.ADMId && Array.isArray(box.AdmssInfo)) answers.set(box.ADMId, box.AdmssInfo);
-  return answers;
+  });
+  if (!response.ok) throw new Error(`filterMapData2: HTTP ${response.status}`);
+  return parseAnswers(await response.json());
 }
 
 /** Fetch availability for a single box by ADMId, or null on any failure. */

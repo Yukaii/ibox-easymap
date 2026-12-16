@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { AvailabilityCache } from './availabilityCache';
-import { planRequests, requestIds, runLimited } from './availabilityPlan';
+import { parseAnswers, planRequests, requestBody, requestIds, runLimited } from './availabilityPlan';
 import { formatDataDate } from './dataDate';
 
 const sizes = [{ Width: 340, High: 170, Deep: 470, FreeCount: 3, TotalCount: 12 }];
@@ -143,5 +143,39 @@ describe('formatDataDate', () => {
     expect(formatDataDate('')).toBeNull();
     expect(formatDataDate('yesterday')).toBeNull();
     expect(formatDataDate(42)).toBeNull();
+  });
+});
+
+describe('requestBody', () => {
+  test('a district request names the county and the district, never an ADMId', () => {
+    expect(requestBody({ kind: 'district', county: '臺北市', district: '信義區', ids: ['1', '2'] })).toEqual({
+      countryName: '臺北市',
+      cityName: '信義區',
+      ADMId: '',
+      address: '',
+      Req_Origin: '',
+      Req_Referer: '',
+    });
+  });
+
+  test('a box request names the county and the ADMId only', () => {
+    expect(requestBody({ kind: 'box', county: '臺北市', id: '1000' })).toMatchObject({ countryName: '臺北市', cityName: '', ADMId: '1000' });
+  });
+
+  test('refuses anything that would return a whole county', () => {
+    expect(() => requestBody({ kind: 'district', county: '臺北市', district: '', ids: ['1', '2'] })).toThrow();
+    expect(() => requestBody({ kind: 'box', county: '臺北市', id: '' })).toThrow();
+  });
+});
+
+describe('parseAnswers', () => {
+  test('keeps boxes with a sizes list', () => {
+    const sizes = [{ Deep: 470, Width: 340, High: 270, TotalCount: 6, FreeCount: 6 }];
+    const answers = parseAnswers([{ ADMId: '1000', AdmssInfo: sizes }, { ADMId: '1001', AdmssInfo: null }, null]);
+    expect([...answers]).toEqual([['1000', sizes]]);
+  });
+
+  test('throws on anything but an array', () => {
+    expect(() => parseAnswers({ error: 'x' })).toThrow('unexpected response');
   });
 });

@@ -1,4 +1,4 @@
-import type { IBoxBoxLocation } from '../types';
+import type { BoxSize, IBoxBoxLocation } from '../types';
 
 /**
  * How to ask the upstream for several boxes' availability with as few, as small requests as
@@ -59,4 +59,29 @@ export async function runLimited<T>(
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, tasks.length)) }, worker));
   return results;
+}
+
+/**
+ * `filterMapData2`'s JSON body for a planned request: county + district, or county + one ADMId.
+ * Never the county alone, which answers with every box in the county: shared by the app and the
+ * MCP Worker so neither can send one.
+ */
+export function requestBody(request: AvailabilityRequest) {
+  const blank = { address: '', Req_Origin: '', Req_Referer: '' };
+  if (request.kind === 'district') {
+    if (!request.county || !request.district) throw new Error('filterMapData2: a district request needs a county and a district');
+    return { countryName: request.county, cityName: request.district, ADMId: '', ...blank };
+  }
+  if (!request.county || !request.id) throw new Error('filterMapData2: a box request needs a county and an ADMId');
+  return { countryName: request.county, cityName: '', ADMId: request.id, ...blank };
+}
+
+/** ADMId → sizes from a `filterMapData2` answer; boxes without a sizes list are left out. Throws on a non-array. */
+export function parseAnswers(data: unknown): Map<string, BoxSize[]> {
+  if (!Array.isArray(data)) throw new Error('filterMapData2: unexpected response');
+  const answers = new Map<string, BoxSize[]>();
+  for (const box of data as { ADMId?: unknown; AdmssInfo?: unknown }[]) {
+    if (typeof box?.ADMId === 'string' && box.ADMId && Array.isArray(box.AdmssInfo)) answers.set(box.ADMId, box.AdmssInfo as BoxSize[]);
+  }
+  return answers;
 }
