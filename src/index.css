@@ -38,124 +38,151 @@
   --color-fg-muted: var(--fg-muted);
 }
 
-html, body, #root {
+/* Safe areas, read once so components can use var() everywhere. --pwa-top-inset is the
+   top inset with the iOS standalone blur workaround's minimum applied (see below). */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
   height: 100%;
   width: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--canvas);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* MapLibre popup customization */
-.maplibregl-popup-content {
-  border-radius: 0.375rem;
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  border: 1px solid rgb(229 231 235);
-  padding: 0;
+/* The visible screen: 100dvh, or the visual viewport while the keyboard is up
+   (useVisibleViewportHeight sets --app-height). Never 100vh, which on mobile Safari
+   includes the area behind the toolbar. */
+.app-shell {
+  height: var(--app-height, 100dvh);
 }
 
-:is(.dark .maplibregl-popup-content) {
-  border-color: rgb(64 64 64);
-  background-color: rgb(23 23 23);
+/* iOS/iPadOS 26–27 standalone PWAs blur a fixed page's top edge until there's an opaque
+   strip for WebKit to sample and the root has scrolled once (useIosPwaBlurWorkaround). */
+@media (orientation: portrait) {
+  html.ios-standalone {
+    --safe-top: max(env(safe-area-inset-top, 0px), 10px);
+  }
+  html.ios-standalone body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--safe-top);
+    background-color: var(--canvas);
+    pointer-events: none;
+    z-index: 55;
+    transform: translateZ(0);
+  }
 }
 
-.maplibregl-popup-close-button {
-  font-size: 18px;
-  padding: 4px 8px;
-  color: rgb(115 115 115);
-  transition: color 0.2s;
-  right: 4px;
-  top: 4px;
+html.ios-pwa-scroll-nudge,
+html.ios-pwa-scroll-nudge body {
+  height: auto;
+  min-height: calc(100dvh + 2px);
+  overflow-y: auto;
 }
 
-:is(.dark .maplibregl-popup-close-button) {
-  color: rgb(163 163 163);
+html.ios-pwa-scroll-nudge #root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-.maplibregl-popup-close-button:hover {
-  background: transparent;
-  color: rgb(0 0 0);
+/* The menu popover hangs under its button in the top-right corner */
+.app-menu {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--safe-top) + 3.75rem);
+  right: calc(0.75rem + var(--safe-right));
 }
 
-:is(.dark .maplibregl-popup-close-button:hover) {
-  color: rgb(255 255 255);
+.app-menu:popover-open {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pop-in 140ms ease-out;
+  }
 }
 
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: rgb(255 255 255);
+.about-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(2px);
 }
 
-:is(.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip) {
-  border-top-color: rgb(23 23 23);
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 
-.maplibregl-popup-anchor-top .maplibregl-popup-tip {
-  border-bottom-color: rgb(255 255 255);
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
-:is(.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip) {
-  border-bottom-color: rgb(23 23 23);
-}
-
-.maplibregl-popup-anchor-left .maplibregl-popup-tip {
-  border-right-color: rgb(255 255 255);
-}
-
-:is(.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip) {
-  border-right-color: rgb(23 23 23);
-}
-
-.maplibregl-popup-anchor-right .maplibregl-popup-tip {
-  border-left-color: rgb(255 255 255);
-}
-
-:is(.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip) {
-  border-left-color: rgb(23 23 23);
+/* MapLibre controls: below the menu button (top right), 40px targets, themed */
+.maplibregl-map .maplibregl-ctrl-top-right {
+  top: calc(var(--safe-top) + 3.75rem);
+  right: var(--safe-right);
 }
 
 .maplibregl-ctrl-group {
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   overflow: hidden;
-  border: 1px solid rgb(229 231 235);
-  background-color: rgb(255 255 255 / 0.95);
+  border: 1px solid var(--line);
+  background-color: var(--canvas);
   box-shadow: 0 10px 25px -12px rgb(0 0 0 / 0.3);
 }
 
-.maplibregl-ctrl button {
-  width: 34px;
-  height: 34px;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+.maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
 }
 
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgb(229 231 235);
+  border-top: 1px solid var(--line);
 }
 
 .maplibregl-ctrl button:not(:disabled):hover {
-  background-color: rgb(245 245 245);
+  background-color: var(--surface);
 }
 
 .maplibregl-ctrl button:focus-visible {
-  outline: 2px solid rgb(59 130 246);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-brand-strong);
+  outline-offset: -2px;
   box-shadow: none;
 }
 
-:is(.dark .maplibregl-ctrl-group) {
-  border-color: rgb(64 64 64);
-  background-color: rgb(17 17 17 / 0.92);
-  box-shadow: 0 15px 30px -14px rgb(0 0 0 / 0.6);
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
 }
 
-:is(.dark .maplibregl-ctrl-group button + button) {
-  border-top-color: rgb(56 56 56);
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: var(--canvas);
+  color: var(--fg);
 }
 
-:is(.dark .maplibregl-ctrl button) {
-  background-color: transparent;
+.dark .maplibregl-ctrl-attrib a {
+  color: var(--fg);
 }
 
-:is(.dark .maplibregl-ctrl button:not(:disabled):hover) {
-  background-color: rgb(38 38 38);
-}
-
-:is(.dark .maplibregl-ctrl button .maplibregl-ctrl-icon) {
-  filter: invert(1) brightness(1.1);
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }

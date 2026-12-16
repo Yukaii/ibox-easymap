@@ -105,8 +105,8 @@ export function InstallPrompt() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[1000] mx-auto max-w-md animate-slide-up" style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="rounded-lg border border-neutral-300 bg-white p-4 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
+    <div className="fixed left-3 right-3 z-[1000] mx-auto max-w-md" style={{ top: 'calc(var(--safe-top) + 4rem)', paddingLeft: 'var(--safe-left)', paddingRight: 'var(--safe-right)' }}>
+      <div className="relative rounded-2xl border border-line bg-canvas p-4 shadow-xl">
         <button
           type="button"
           onClick={handleDismiss}
@@ -117,7 +117,7 @@ export function InstallPrompt() {
         </button>
 
         <div className="mb-3 flex items-start gap-3">
-          <div className="rounded-lg bg-sky-500 p-2.5 text-white shadow-sm dark:bg-sky-600">
+          <div className="rounded-lg bg-brand-strong p-2.5 text-white shadow-sm">
             <Smartphone className="h-5 w-5" />
           </div>
           <div className="flex-1 pr-6">
@@ -132,15 +132,15 @@ export function InstallPrompt() {
 
         <div className="mb-3 space-y-1.5 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
           <div className="flex items-center gap-2">
-            <span className="text-sky-500 dark:text-sky-400">✓</span>
+            <span className="text-brand-strong dark:text-brand">✓</span>
             <span>一鍵啟動，無需開啟瀏覽器</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sky-500 dark:text-sky-400">✓</span>
-            <span>離線瀏覽郵筒資訊</span>
+            <span className="text-brand-strong dark:text-brand">✓</span>
+            <span>離線也能瀏覽ｉ郵箱據點</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sky-500 dark:text-sky-400">✓</span>
+            <span className="text-brand-strong dark:text-brand">✓</span>
             <span>全螢幕體驗，介面更簡潔</span>
           </div>
         </div>

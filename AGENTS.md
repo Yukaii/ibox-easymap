@@ -27,8 +27,13 @@ Static React + Vite + MapLibre PWA that maps Chunghwa Post's ~2,300 ｉ郵箱 pa
 
 ## Code map
 
-- `src/main.tsx` mounts `App` plus the PWA prompts (`components/pwa/`); `src/App.tsx` holds filters, search, dark mode and the info dialog; `src/Map.tsx` renders the clustered GeoJSON layer and the box popup via `react-map-gl/maplibre`.
-- `src/utils/` holds the pure, tested logic: `boxSize.ts` (size order, 超大箱…小箱 labels, mm→cm), `filterBoxes.ts` (county/region/search predicate), `geo.ts` (coordinate parsing, bounds).
+- Design rationale and flow: `docs/mobile-first.md`. One surface (`components/BottomSheet.tsx`: a peek/half/full sheet on phones, a left panel ≥ 768px) holds search, the nearby list and the box detail; the map never shows popups.
+- `src/main.tsx` mounts `App` plus the PWA prompts (`components/pwa/`, shown at the top so they never cover the sheet). `src/App.tsx` is the shell: it owns the list scope (nearby / area / search / same-spot group), the selected box, the sheet snap and the camera (every move passes padding for the part of the map the sheet or panel covers).
+- `src/components/`: `MapView` (clusters, a per-spot count badge for boxes sharing coordinates, selected pin, you-are-here; exposes `focus`/`fit`), `SearchBar` (ARIA combobox; its listbox renders in the sheet body), `BoxList`, `BoxDetail`, `AvailabilityList`, `Menu` (native popover: theme, about, share), `AboutDialog` (native `<dialog>`), `LocateButton`, `Toast`.
+- `src/hooks/`: `useBoxes`, `useGeolocation` (auto-starts only if permission is already granted, then watches), `useAvailability` (per-box 60 s cache, offline state), `useTheme` (system/light/dark, `.dark` class, `theme-color`), `useMediaQuery`, plus `useVisibleViewportHeight` and `useIosPwaBlurWorkaround` from the sibling taipei-trash app.
+- `src/strings.ts` holds all UI copy (zh-TW); components read nothing else. The i18n PR turns it into per-locale messages.
+- `src/utils/` holds the pure, tested logic: `boxSize.ts` (size order, 超大箱…小箱 labels, mm→cm, fill level), `geo.ts` (coordinates, bounds, haversine, nearest-first), `search.ts` (台/臺 and full-width folding, matching, area suggestions), `sheet.ts` (snap selection, rubber band, release velocity), `links.ts` (directions, `?box=` share links), `selection.ts`, `theme.ts`, `mapView.ts`.
+- **URL and state**: the open box is kept in `sessionStorage` (`ibox.selected`), never in the URL; opening one pushes a history entry with no URL change so back closes it. Only a shared link carries `?box=<ADMId>`, read once on load and removed with `replaceState`. Theme preference is `localStorage.theme` (no key = system); the inline script in `index.html` applies the same rule as `utils/theme.ts` before paint, so change them together.
 - `src/api.ts` talks to the availability API; `src/types.ts` mirrors the source's field names (`country` is the county, `city` the district).
 - Basemap tiles are CARTO Positron / Dark Matter. Brand colours and the logo are documented in `docs/brand/README.md`.
 

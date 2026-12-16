@@ -2,10 +2,10 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1, user-scalable=no" />
-    <meta name="description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，可依縣市篩選，離線也能瀏覽據點。" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="i郵箱地圖" />
@@ -17,16 +17,33 @@
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:url" content="https://ibox.yukai.dev/" />
     <meta property="og:title" content="台灣ｉ郵箱地圖" />
-    <meta property="og:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，可依縣市篩選，離線也能瀏覽據點。" />
+    <meta property="og:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
     <meta property="og:image" content="https://ibox.yukai.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="ｉ郵箱地圖標誌，以及由全台每一座ｉ郵箱位置點出的台灣地圖" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="台灣ｉ郵箱地圖" />
-    <meta name="twitter:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，可依縣市篩選，離線也能瀏覽據點。" />
+    <meta name="twitter:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
     <meta name="twitter:image" content="https://ibox.yukai.dev/og-image.png" />
     <title>台灣ｉ郵箱地圖 | iBox Locations Taiwan</title>
+    <script>
+      // Same rule as src/utils/theme.ts, before first paint: `theme` is an explicit choice, else
+      // the system theme. A legacy `darkMode` value counts only where it disagrees with the system.
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          var d = localStorage.getItem('darkMode');
+          var sys = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = t === 'dark' || (t !== 'light' && (d === 'true' || d === 'false' ? d === 'true' : sys));
+          var root = document.documentElement;
+          root.classList.toggle('dark', dark);
+          root.style.colorScheme = dark ? 'dark' : 'light';
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) metas[i].content = dark ? '#000000' : '#ffffff';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
