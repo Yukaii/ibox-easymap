@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon source for scripts/generate-icons.ts. Full-bleed so it doubles as the
+       maskable icon: the pin sits inside the central 80% safe circle (r = 204.8). -->
+  <rect width="512" height="512" fill="#1BBABC"/>
+  <!-- same 32-unit drawing as public/favicon.svg, scaled 13x and centred -->
+  <g transform="translate(48 42) scale(13)">
+    <path d="M16 29.5C12.6 25.2 6.5 19.6 6.5 13a9.5 9.5 0 0 1 19 0c0 6.6-6.1 12.2-9.5 16.5z" fill="#fff"/>
+    <!-- locker compartment, and its door hinged on the left, swung out toward the viewer -->
+    <rect x="11.25" y="7.75" width="9.5" height="10.5" rx="1.4" fill="#0B4546"/>
+    <path d="M11.25 7.75l4.75-1.1v12.7l-4.75-1.1z" fill="#1BBABC"/>
+    <!-- door handle: only drawn at icon size, it would be noise in the favicon -->
+    <rect x="14.3" y="12" width=".9" height="2.6" rx=".45" fill="#0B4546"/>
+  </g>
+</svg>

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "crawl": "bun run crawler.ts",
+    "icons": "bun run scripts/generate-icons.ts",
     "dump-data": "bash scripts/dump-data.sh",
     "update-data": "bash scripts/update-data.sh",
     "setup-data": "bash scripts/setup-databranch.sh",
