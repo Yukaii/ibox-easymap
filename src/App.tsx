@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Map from './Map';
 import type { IBoxBoxLocation } from './types';
 import { fetchBoxAvailability } from './api';
-import { Search, Moon, Sun, Info, X, MapPin, Package, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Filter } from 'lucide-react';
+import { Logo } from './Logo';
+import { Search, Moon, Sun, Info, X, MapPin, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Filter } from 'lucide-react';
 import './index.css';
 
 export function App() {
@@ -129,7 +130,7 @@ export function App() {
       <nav className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+            <Logo size={24} className="shrink-0" />
             <h1 className="text-base font-bold text-black dark:text-white sm:text-lg">
               ｉ郵箱地圖
             </h1>
