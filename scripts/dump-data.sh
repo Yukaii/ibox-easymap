@@ -54,3 +54,7 @@ FILE_SIZE=$(du -h public/ibox-boxes.json | cut -f1)
 echo -e "${GREEN}✅ Done!${NC}"
 echo -e "  Records: $RECORD_COUNT"
 echo -e "  File size: $FILE_SIZE"
+
+# English for box names, locations and addresses (public/i18n/boxes.en.json), for non-Chinese locales
+echo -e "${GREEN}🌐 Translating box data...${NC}"
+bun run scripts/data/translate-boxes.ts public/ibox-boxes.json public/i18n/boxes.en.json
