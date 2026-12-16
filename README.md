@@ -51,6 +51,17 @@ bun dev
 | `bun run update-data` | 更新據點資料 |
 | `bun run deploy:worker` | 部署 Cloudflare Worker |
 
+## Analytics and privacy
+
+使用 Google Analytics 4 統計使用情形，**只有在建置時設定 `VITE_GA_MEASUREMENT_ID` 才會載入**（本機、CI 與 fork 都不會載入任何 Google 程式）。事件不含搜尋文字、座標、地址或 i郵箱編號；分享連結的參數會在 Google 程式載入前從網址移除。詳見 [隱私權政策](https://ibox.yukai.dev/privacy/)（`scripts/seo/privacy.ts`）與 AGENTS.md 的 Analytics、Privacy 段落。
+
+啟用方式：在 GA4 建立 ibox.yukai.dev 的網頁資料串流，然後
+
+```bash
+gh variable set VITE_GA_MEASUREMENT_ID --body G-XXXXXXXXXX
+gh workflow run deploy.yml
+```
+
 ## Data Source
 
 資料來源：中華郵政 i郵箱位置查詢系統
