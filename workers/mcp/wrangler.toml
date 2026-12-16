@@ -1,0 +1,52 @@
+# The MCP server (README.md here). Separate from ../wrangler.toml (the app's availability proxy),
+# so a fault here can't take the app's live availability down. Deploy: bun run deploy:mcp
+name = "ibox-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# Privacy: no Workers Logs, no Logpush; the code logs nothing either
+[observability]
+enabled = false
+
+# Workers Rate Limiting (per Cloudflare location; keyed by a truncated hash of the client IP).
+# namespace_id is any number unique within the account. period must be 10 or 60.
+[[ratelimits]]
+name = "MCP_LIMITER"
+namespace_id = "41001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIVE_LIMITER"
+namespace_id = "41002"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "UPSTREAM_LIMITER"
+namespace_id = "41003"
+simple = { limit = 60, period = 60 }
+
+[env.production]
+name = "ibox-mcp"
+workers_dev = false
+
+[[env.production.routes]]
+pattern = "mcp.ibox.yukai.dev"
+custom_domain = true
+
+[env.production.observability]
+enabled = false
+
+[[env.production.ratelimits]]
+name = "MCP_LIMITER"
+namespace_id = "41001"
+simple = { limit = 60, period = 60 }
+
+[[env.production.ratelimits]]
+name = "LIVE_LIMITER"
+namespace_id = "41002"
+simple = { limit = 10, period = 60 }
+
+[[env.production.ratelimits]]
+name = "UPSTREAM_LIMITER"
+namespace_id = "41003"
+simple = { limit = 60, period = 60 }

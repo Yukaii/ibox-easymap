@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.yukai/ibox-easymap",
+  "title": "i-Box Map Taiwan",
+  "description": "Find Chunghwa Post i-Box parcel lockers across Taiwan: nearest, search, and live free compartments.",
+  "websiteUrl": "https://ibox.yukai.dev",
+  "repository": {
+    "url": "https://github.com/Yukaii/ibox-easymap",
+    "source": "github",
+    "subfolder": "workers/mcp"
+  },
+  "version": "0.1.0",
+  "icons": [
+    { "src": "https://ibox.yukai.dev/icons/icon-192.png", "sizes": ["192x192"], "mimeType": "image/png" },
+    { "src": "https://ibox.yukai.dev/icons/icon-512.png", "sizes": ["512x512"], "mimeType": "image/png" }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.ibox.yukai.dev/mcp" }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "dev.yukai/ibox-easymap": {
+        "serverCard": "https://mcp.ibox.yukai.dev/mcp/server-card",
+        "aiCatalog": "https://ibox.yukai.dev/.well-known/ai-catalog.json",
+        "llmsTxt": "https://ibox.yukai.dev/llms.txt",
+        "webApp": "https://ibox.yukai.dev",
+        "auth": "none",
+        "tools": ["find_nearby_iboxes", "search_iboxes", "get_ibox", "get_ibox_availability"]
+      }
+    }
+  }
+}

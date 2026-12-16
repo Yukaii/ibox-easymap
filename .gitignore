@@ -48,3 +48,6 @@ ibox-easymap-databranch
 # Build output
 build
 dev-dist
+
+# Wrangler local state (wrangler dev / miniflare)
+.wrangler/

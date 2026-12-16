@@ -16,6 +16,7 @@
 - 🌙 深色模式支援
 - 📱 行動裝置優先的底部面板設計，可安裝為 PWA
 - 🔎 每個縣市、鄉鎮區與每座 i郵箱都有免 JavaScript 的靜態頁面（例如 [/taipei/xinyi/](https://ibox.yukai.dev/taipei/xinyi/)），附 sitemap 與 [llms.txt](https://ibox.yukai.dev/llms.txt)，方便搜尋引擎與 AI 助理找到
+- 🤖 唯讀 [MCP 伺服器](https://ibox.yukai.dev/llms.txt)（`https://mcp.ibox.yukai.dev/mcp`）：AI 助理可以找附近的 i郵箱、搜尋，並查即時空格（見 [workers/mcp/README.md](workers/mcp/README.md)）
 
 ## Tech Stack
 
@@ -24,7 +25,7 @@
 - [Vite 8](https://vite.dev) + [React Compiler](https://react.dev/learn/react-compiler) - Build tool
 - [MapLibre GL](https://maplibre.org) - Map rendering
 - [Tailwind CSS](https://tailwindcss.com) - Styling
-- [Cloudflare Workers](https://workers.cloudflare.com) - API proxy
+- [Cloudflare Workers](https://workers.cloudflare.com) - API proxy and MCP server
 
 ## Getting Started
 
@@ -49,7 +50,8 @@ bun dev
 | `bun run typecheck` / `lint` / `test` | 型別檢查、Biome lint、單元測試 |
 | `bun run crawl` | 爬取 i郵箱資料 |
 | `bun run update-data` | 更新據點資料 |
-| `bun run deploy:worker` | 部署 Cloudflare Worker |
+| `bun run deploy:worker` | 部署 Cloudflare Worker（即時空格代理） |
+| `bun run dev:mcp` / `deploy:mcp` | 本機執行／部署 MCP 伺服器 Worker |
 
 ## Analytics and privacy
 

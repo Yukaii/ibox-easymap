@@ -71,6 +71,14 @@ describe('/privacy/', () => {
     }
   });
 
+  test('describes the MCP server in both languages', () => {
+    const [zh, en] = privacy.html.split('<article id="en"');
+    for (const half of [zh, en]) {
+      expect(half).toContain('mcp.ibox.yukai.dev');
+      expect(half).toContain('<code>utm_source=mcp</code>');
+    }
+  });
+
   test('is in the sitemap with PRIVACY_UPDATED as lastmod', () => {
     expect(withGa.sitemap).toContain(`<loc>https://ibox.yukai.dev${PRIVACY_PATH}</loc><lastmod>${PRIVACY_UPDATED}</lastmod>`);
   });

@@ -1,0 +1,10 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:yukai.dev:mcp:ibox-easymap",
+      "type": "application/mcp-server-card+json",
+      "url": "https://mcp.ibox.yukai.dev/mcp/server-card"
+    }
+  ]
+}
