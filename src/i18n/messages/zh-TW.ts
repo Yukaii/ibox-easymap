@@ -132,14 +132,9 @@ const source = {
     close: '關閉',
     installClose: '關閉安裝提示',
     installTitle: '安裝到主畫面',
-    installSubtitle: '獲得更好的使用體驗',
-    featureLaunch: '一鍵啟動，無需開啟瀏覽器',
-    featureOffline: '離線也能瀏覽ｉ郵箱據點',
-    featureFullscreen: '全螢幕體驗，介面更簡潔',
+    installSubtitle: '離線也能瀏覽ｉ郵箱據點',
     installing: '安裝中...',
     install: '立即安裝',
-    later: '稍後',
-    installNote: '適用於 Android Chrome、Edge 與 Samsung 瀏覽器',
   },
 
   /** "I need a ___ locker" chips; the sizes themselves are `sizes` above */
@@ -179,6 +174,16 @@ const source = {
 
   map: {
     label: '地圖',
+    /** MapLibre's built-in control tooltips and labels (see utils/mapLocale.ts) */
+    controls: {
+      zoomIn: '放大',
+      zoomOut: '縮小',
+      resetBearing: '拖曳以旋轉地圖，點一下回到正北',
+      findMyLocation: '找出我的位置',
+      locationNotAvailable: '無法取得位置',
+      toggleAttribution: '顯示或隱藏地圖資料來源',
+      mapFeedback: '回報地圖問題',
+    },
   },
 };
 

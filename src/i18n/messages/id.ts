@@ -120,14 +120,9 @@ export const id: Messages = {
     close: 'Tutup',
     installClose: 'Tutup ajakan pemasangan',
     installTitle: 'Tambahkan ke Layar Utama',
-    installSubtitle: 'Untuk pengalaman yang lebih baik',
-    featureLaunch: 'Buka dengan sekali ketuk, tanpa browser',
-    featureOffline: 'Lihat lokasi i-Box meski offline',
-    featureFullscreen: 'Layar penuh, tampilan lebih rapi',
+    installSubtitle: 'Lihat lokasi i-Box meski offline',
     installing: 'Memasang…',
     install: 'Pasang sekarang',
-    later: 'Nanti',
-    installNote: 'Berfungsi di Chrome, Edge, dan Samsung Internet untuk Android',
   },
 
   sizeNeed: {
@@ -164,5 +159,14 @@ export const id: Messages = {
 
   map: {
     label: 'Peta',
+    controls: {
+      zoomIn: 'Perbesar',
+      zoomOut: 'Perkecil',
+      resetBearing: 'Seret untuk memutar peta, klik untuk kembali ke utara',
+      findMyLocation: 'Temukan lokasi saya',
+      locationNotAvailable: 'Lokasi tidak tersedia',
+      toggleAttribution: 'Tampilkan atau sembunyikan sumber peta',
+      mapFeedback: 'Masukan untuk peta',
+    },
   },
 };

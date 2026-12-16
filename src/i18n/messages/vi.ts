@@ -120,14 +120,9 @@ export const vi: Messages = {
     close: 'Đóng',
     installClose: 'Đóng lời mời cài đặt',
     installTitle: 'Thêm vào màn hình chính',
-    installSubtitle: 'Để dùng tiện hơn',
-    featureLaunch: 'Mở bằng một chạm, không cần trình duyệt',
-    featureOffline: 'Xem vị trí i-Box cả khi ngoại tuyến',
-    featureFullscreen: 'Toàn màn hình, giao diện gọn hơn',
+    installSubtitle: 'Xem vị trí i-Box cả khi ngoại tuyến',
     installing: 'Đang cài đặt…',
     install: 'Cài đặt ngay',
-    later: 'Để sau',
-    installNote: 'Dùng được trên Chrome, Edge và Samsung Internet cho Android',
   },
 
   sizeNeed: {
@@ -164,5 +159,14 @@ export const vi: Messages = {
 
   map: {
     label: 'Bản đồ',
+    controls: {
+      zoomIn: 'Phóng to',
+      zoomOut: 'Thu nhỏ',
+      resetBearing: 'Kéo để xoay bản đồ, nhấn để về hướng bắc',
+      findMyLocation: 'Tìm vị trí của tôi',
+      locationNotAvailable: 'Không xác định được vị trí',
+      toggleAttribution: 'Hiện hoặc ẩn nguồn bản đồ',
+      mapFeedback: 'Góp ý về bản đồ',
+    },
   },
 };

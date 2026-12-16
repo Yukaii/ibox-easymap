@@ -120,14 +120,9 @@ export const ja: Messages = {
     close: '閉じる',
     installClose: 'インストールの案内を閉じる',
     installTitle: 'ホーム画面に追加',
-    installSubtitle: 'もっと快適に使えます',
-    featureLaunch: 'ワンタップで起動、ブラウザ不要',
-    featureOffline: 'オフラインでも iBox の場所を確認',
-    featureFullscreen: '全画面ですっきり表示',
+    installSubtitle: 'オフラインでも iBox の場所を確認',
     installing: 'インストール中…',
     install: '今すぐインストール',
-    later: '後で',
-    installNote: 'Android の Chrome・Edge・Samsung インターネットで利用できます',
   },
 
   sizeNeed: {
@@ -164,5 +159,14 @@ export const ja: Messages = {
 
   map: {
     label: '地図',
+    controls: {
+      zoomIn: '拡大',
+      zoomOut: '縮小',
+      resetBearing: 'ドラッグで地図を回転、クリックで北向きに戻す',
+      findMyLocation: '現在地を表示',
+      locationNotAvailable: '位置情報を取得できません',
+      toggleAttribution: '地図の出典を表示・非表示',
+      mapFeedback: '地図のフィードバック',
+    },
   },
 };
