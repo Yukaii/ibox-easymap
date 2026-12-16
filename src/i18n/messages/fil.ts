@@ -130,6 +130,40 @@ export const fil: Messages = {
     installNote: 'Gumagana sa Chrome, Edge at Samsung Internet sa Android',
   },
 
+  // TODO(i18n): English copy, needs a Filipino translation
+  sizeNeed: {
+    legend: 'Locker size you need',
+    label: 'Size',
+    any: 'Any',
+    hint: (cm) => `Up to ${cm} cm (larger lockers count too)`,
+    sortNote: 'boxes with free ones first',
+    refresh: 'Check free lockers in the list again',
+    freeCount: (free) => `${num(free)} free`,
+    full: 'Full',
+    none: 'No such size',
+    unknownLabel: 'Free lockers unavailable',
+    loadingLabel: 'Checking free lockers',
+    rowLabel: (size, free) => (free > 0 ? `${size} or larger: ${num(free)} free` : `${size} or larger: full`),
+    noneLabel: (size) => `No ${size} or larger lockers`,
+    matches: 'Fits',
+  },
+
+  favourites: {
+    title: 'Saved',
+    nearby: 'Nearby',
+    add: 'Save',
+    remove: 'Remove from saved',
+    added: 'Saved',
+    removed: 'Removed from saved',
+    retired: 'Retired',
+    retiredName: (id) => `i-Box #${id}`,
+    retiredHint: 'No longer in the latest data',
+    removeRetired: (name) => `Remove from saved: ${name}`,
+  },
+
+  // TODO(i18n)
+  dataUpdated: (date) => `Locations updated ${date}`,
+
   map: {
     label: 'Mapa',
   },

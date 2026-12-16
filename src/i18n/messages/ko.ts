@@ -130,6 +130,38 @@ export const ko: Messages = {
     installNote: 'Android Chrome, Edge, 삼성 인터넷에서 사용할 수 있습니다',
   },
 
+  sizeNeed: {
+    legend: '필요한 보관함 크기',
+    label: '크기',
+    any: '전체',
+    hint: (cm) => `${cm} cm 이하 (더 큰 보관함 포함)`,
+    sortNote: '빈 칸 있는 곳 먼저',
+    refresh: '목록의 빈 칸 다시 조회',
+    freeCount: (free) => `${num(free)}칸`,
+    full: '만석',
+    none: '해당 크기 없음',
+    unknownLabel: '빈 칸 정보를 가져올 수 없음',
+    loadingLabel: '빈 칸 조회 중',
+    rowLabel: (size, free) => (free > 0 ? `${size} 이상: 빈 칸 ${num(free)}개` : `${size} 이상: 만석`),
+    noneLabel: (size) => `${size} 이상 보관함 없음`,
+    matches: '해당',
+  },
+
+  favourites: {
+    title: '즐겨찾기',
+    nearby: '주변',
+    add: '즐겨찾기에 추가',
+    remove: '즐겨찾기에서 삭제',
+    added: '즐겨찾기에 추가했습니다',
+    removed: '즐겨찾기에서 삭제했습니다',
+    retired: '운영 종료',
+    retiredName: (id) => `i-Box (번호 ${id})`,
+    retiredHint: '최신 데이터에 없음',
+    removeRetired: (name) => `즐겨찾기에서 삭제: ${name}`,
+  },
+
+  dataUpdated: (date) => `위치 데이터 업데이트 ${date}`,
+
   map: {
     label: '지도',
   },

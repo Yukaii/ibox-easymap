@@ -130,6 +130,38 @@ export const id: Messages = {
     installNote: 'Berfungsi di Chrome, Edge, dan Samsung Internet untuk Android',
   },
 
+  sizeNeed: {
+    legend: 'Ukuran loker yang dibutuhkan',
+    label: 'Ukuran',
+    any: 'Semua',
+    hint: (cm) => `Maks. ${cm} cm (loker lebih besar ikut dihitung)`,
+    sortNote: 'yang ada slot kosong lebih dulu',
+    refresh: 'Cek ulang loker kosong di daftar',
+    freeCount: (free) => `${num(free)} kosong`,
+    full: 'Penuh',
+    none: 'Ukuran tidak ada',
+    unknownLabel: 'Info loker kosong tidak tersedia',
+    loadingLabel: 'Mengecek loker kosong',
+    rowLabel: (size, free) => (free > 0 ? `${size} atau lebih besar: ${num(free)} kosong` : `${size} atau lebih besar: penuh`),
+    noneLabel: (size) => `Tidak ada loker ${size} atau lebih besar`,
+    matches: 'Cocok',
+  },
+
+  favourites: {
+    title: 'Tersimpan',
+    nearby: 'Terdekat',
+    add: 'Simpan',
+    remove: 'Hapus dari tersimpan',
+    added: 'Disimpan',
+    removed: 'Dihapus dari tersimpan',
+    retired: 'Tidak aktif',
+    retiredName: (id) => `i-Box #${id}`,
+    retiredHint: 'Tidak ada lagi di data terbaru',
+    removeRetired: (name) => `Hapus dari tersimpan: ${name}`,
+  },
+
+  dataUpdated: (date) => `Data lokasi diperbarui ${date}`,
+
   map: {
     label: 'Peta',
   },

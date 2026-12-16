@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { shortBoxText } from '../i18n/boxTranslations';
 import { formatDistance } from '../i18n/format';
@@ -15,11 +16,13 @@ export interface BoxRow {
 interface BoxListProps {
   rows: BoxRow[];
   selectedId?: string | null;
+  /** Shown under the distance, e.g. the free count for the chosen size */
+  badge?: (box: IBoxBoxLocation) => ReactNode;
   onSelect: (box: IBoxBoxLocation) => void;
 }
 
 /** Boxes nearest first. Each row is a 56px+ target; `data-box-id` lets focus return to it. */
-export function BoxList({ rows, selectedId, onSelect }: BoxListProps) {
+export function BoxList({ rows, selectedId, badge, onSelect }: BoxListProps) {
   const { locale } = useI18n();
   const text = useBoxText();
   return (
@@ -45,7 +48,10 @@ export function BoxList({ rows, selectedId, onSelect }: BoxListProps) {
                 <BoxLocation box={box} />
               </span>
             </span>
-            {meters !== undefined && <span className="text-sm text-fg tabular-nums">{formatDistance(meters, locale)}</span>}
+            <span className="flex flex-col items-end gap-1">
+              {meters !== undefined && <span className="text-sm whitespace-nowrap text-fg tabular-nums">{formatDistance(meters, locale)}</span>}
+              {badge?.(box)}
+            </span>
             <ChevronRight className="h-4 w-4 text-fg-muted/70" aria-hidden="true" />
           </button>
         </li>

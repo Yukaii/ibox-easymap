@@ -130,6 +130,38 @@ export const vi: Messages = {
     installNote: 'Dùng được trên Chrome, Edge và Samsung Internet cho Android',
   },
 
+  sizeNeed: {
+    legend: 'Cỡ ngăn tủ cần dùng',
+    label: 'Cỡ',
+    any: 'Tất cả',
+    hint: (cm) => `Tối đa ${cm} cm (tính cả ngăn lớn hơn)`,
+    sortNote: 'nơi còn trống xếp trước',
+    refresh: 'Kiểm tra lại ngăn trống trong danh sách',
+    freeCount: (free) => `${num(free)} trống`,
+    full: 'Đã đầy',
+    none: 'Không có cỡ này',
+    unknownLabel: 'Không lấy được số ngăn trống',
+    loadingLabel: 'Đang kiểm tra ngăn trống',
+    rowLabel: (size, free) => (free > 0 ? `${size} trở lên: ${num(free)} trống` : `${size} trở lên: đã đầy`),
+    noneLabel: (size) => `Không có ngăn ${size} trở lên`,
+    matches: 'Phù hợp',
+  },
+
+  favourites: {
+    title: 'Đã lưu',
+    nearby: 'Gần đây',
+    add: 'Lưu',
+    remove: 'Bỏ lưu',
+    added: 'Đã lưu',
+    removed: 'Đã bỏ lưu',
+    retired: 'Ngừng hoạt động',
+    retiredName: (id) => `i-Box #${id}`,
+    retiredHint: 'Không còn trong dữ liệu mới nhất',
+    removeRetired: (name) => `Bỏ lưu: ${name}`,
+  },
+
+  dataUpdated: (date) => `Dữ liệu vị trí cập nhật ${date}`,
+
   map: {
     label: 'Bản đồ',
   },

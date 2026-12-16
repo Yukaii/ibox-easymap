@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Navigation, Share2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Navigation, Share2, Star } from 'lucide-react';
 import type { Ref } from 'react';
 import { useI18n } from '../i18n';
 import { formatDistance } from '../i18n/format';
@@ -17,6 +17,8 @@ interface BoxDetailHeaderProps {
   headingRef?: Ref<HTMLHeadingElement>;
   onBack: () => void;
   onShare: () => void;
+  starred: boolean;
+  onToggleStar: () => void;
 }
 
 const secondaryButton =
@@ -26,7 +28,7 @@ const secondaryButton =
  * The open box's name, where it is, and what to do next. Sits in the sheet's header so the
  * actions are visible even at the half snap.
  */
-export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onShare }: BoxDetailHeaderProps) {
+export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onShare, starred, onToggleStar }: BoxDetailHeaderProps) {
   const { locale, t } = useI18n();
   const text = useBoxText();
   const apple = isApplePlatform(navigator.userAgent);
@@ -62,6 +64,16 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
             <BoxTextLines value={text.box(box, 'address')} originalClassName="block text-xs leading-snug text-fg-muted/80" />
           </p>
         </div>
+        <button
+          type="button"
+          onClick={onToggleStar}
+          aria-pressed={starred}
+          aria-label={t.favourites.add}
+          title={starred ? t.favourites.remove : t.favourites.add}
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none aria-pressed:text-amber-500"
+        >
+          <Star className={`h-5 w-5 ${starred ? 'fill-amber-400' : ''}`} aria-hidden="true" />
+        </button>
       </div>
 
       <div className="mt-3 flex gap-2 px-2">

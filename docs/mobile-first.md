@@ -287,6 +287,8 @@ within 5 m.
 
 ### Deferred to later PRs (with the seams left for them)
 
+The size filter and favourites have since shipped; see [`features/README.md`](features/README.md).
+
 - **i18n and map-label translation**: copy is already in `src/strings.ts`; map labels go
   through one `mapStyleUrl(theme)` function where a label-language step can slot in.
 - **Size-availability filter** ("only boxes with a free 中箱"): the API can return a whole

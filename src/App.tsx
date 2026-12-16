@@ -2,20 +2,26 @@ import { CircleAlert, LocateFixed, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PaddingOptions } from 'react-map-gl/maplibre';
 import { AboutDialog } from './components/AboutDialog';
+import { AvailabilityBadge } from './components/AvailabilityBadge';
 import { AvailabilityList } from './components/AvailabilityList';
 import { BottomSheet, type Snap } from './components/BottomSheet';
 import { BoxDetailHeader } from './components/BoxDetail';
 import { BoxList, BoxListSkeleton, type BoxRow } from './components/BoxList';
+import { FavouritesSection } from './components/FavouritesSection';
 import { LocateButton } from './components/LocateButton';
 import { MapView, type MapViewHandle, type MapViewState } from './components/MapView';
 import { Menu } from './components/Menu';
 import { SearchBar, type SearchOption, SearchSuggestions } from './components/SearchBar';
+import { SizeFilter } from './components/SizeFilter';
 import { Toast } from './components/Toast';
 import { useAvailability } from './hooks/useAvailability';
 import { useBoxes } from './hooks/useBoxes';
+import { useFavourites } from './hooks/useFavourites';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useIosPwaBlurWorkaround } from './hooks/useIosPwaBlurWorkaround';
+import { useListAvailability } from './hooks/useListAvailability';
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { useSizeNeed } from './hooks/useSizeNeed';
 import { useTheme } from './hooks/useTheme';
 import { useVisibleViewportHeight } from './hooks/useVisibleViewportHeight';
 import { explicitLocale, useI18n } from './i18n';
@@ -28,6 +34,7 @@ import { boundsOf, contains, type LngLat, nearestFirst } from './utils/geo';
 import { boxShareUrl } from './utils/links';
 import { type Area, inArea, searchBoxes, suggestAreas } from './utils/search';
 import { readSelectedBox, writeSelectedBox } from './utils/selection';
+import { availabilityFor, freeFirst, type SizeNeed } from './utils/sizeNeed';
 import { shareOrCopy } from './utils/share';
 
 /** What the browse list shows */
@@ -40,6 +47,9 @@ const NEARBY_MIN_ZOOM = 11;
 const PANEL_WIDTH = 380 + 24;
 const TOP_BAR = 64;
 const BOX_SUGGESTIONS = 6;
+/** With a size chosen, live free counts for this many nearest rows (and the starred boxes) */
+const AVAILABILITY_ROWS = 8;
+const AVAILABILITY_FAVOURITES = 10;
 
 /**
  * A shared link's `?box=` is read once, before anything renders, and removed from the address
@@ -62,6 +72,8 @@ export function App() {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const { state: data, retry } = useBoxes();
   const geo = useGeolocation();
+  const [need, setNeed] = useSizeNeed();
+  const favourites = useFavourites();
   const { t, boxTranslations } = useI18n();
   const text = useBoxText();
 
@@ -270,6 +282,30 @@ export function App() {
     else if (allMatches.length > 0) pick({ kind: 'all', count: allMatches.length });
   };
 
+  // ── size filter and favourites ──────────────────────────────────────────────
+  const browsing = ready !== null && !selected && !suggesting;
+  const favouriteRows = ready && scope.kind === 'nearby' ? rank(favourites.ids.flatMap((id) => ready.byId.get(id) ?? []), favourites.ids.length) : [];
+  const retiredFavourites = ready && scope.kind === 'nearby' ? favourites.ids.filter((id) => !ready.byId.has(id)) : [];
+  const asked = [...favouriteRows.slice(0, AVAILABILITY_FAVOURITES), ...rows.slice(0, AVAILABILITY_ROWS)].map((row) => row.box);
+  const askedIds = new Set(asked.map((box) => box.ADMId));
+  const listAvailability = useListAvailability(asked, browsing && need !== null);
+  const freeOf = (row: BoxRow, size: SizeNeed) => {
+    const state = listAvailability.get(row.box.ADMId);
+    return state.status === 'error' || !state.sizes ? undefined : availabilityFor(state.sizes, size).free;
+  };
+  // Boxes with a free locker of that size first, nearest first within each part. Rows past the
+  // asked ones take part when a district answer already covered them.
+  const sortedRows = need ? freeFirst(rows, (row) => freeOf(row, need)) : rows;
+  const sortedFavourites = need ? freeFirst(favouriteRows, (row) => freeOf(row, need)) : favouriteRows;
+  const badge = need
+    ? (box: IBoxBoxLocation) => {
+        const state = listAvailability.get(box.ADMId);
+        // Not asked and not covered by a district answer: no badge rather than an endless skeleton
+        if (!askedIds.has(box.ADMId) && state.status !== 'ready') return null;
+        return <AvailabilityBadge state={state} need={need} />;
+      }
+    : undefined;
+
   // ── actions ─────────────────────────────────────────────────────────────────
   const showToast = (message: string) => {
     window.clearTimeout(toastTimer.current);
@@ -320,6 +356,8 @@ export function App() {
       meters={selectedMeters}
       headingRef={headingRef}
       onBack={closeBox}
+      starred={favourites.has(selected.ADMId)}
+      onToggleStar={() => showToast(favourites.toggle(selected.ADMId) ? t.favourites.added : t.favourites.removed)}
       onShare={() => {
         // The box as the sharer sees it; the link names a language only if they chose one
         const name = text.box(selected, 'name').text;
@@ -405,7 +443,7 @@ export function App() {
   if (suggesting) {
     body = <SearchSuggestions query={query} options={options} activeIndex={activeIndex} onPick={pick} />;
   } else if (selected) {
-    body = <BoxAvailability key={selected.ADMId} box={selected} />;
+    body = <BoxAvailability key={selected.ADMId} box={selected} need={need} />;
   } else if (data.status === 'loading') {
     body = <BoxListSkeleton />;
   } else if (data.status === 'error') {
@@ -429,8 +467,28 @@ export function App() {
             {listNote === 'tooMany' ? t.list.tooMany : rows.length > 0 ? t.list.nearMap : t.locate.hint}
           </p>
         )}
+        <SizeFilter
+          need={need}
+          onChange={setNeed}
+          updatedAt={listAvailability.updatedAt}
+          loading={listAvailability.loading}
+          canRefresh={listAvailability.canRefresh}
+          onRefresh={listAvailability.refresh}
+        />
+        {(sortedFavourites.length > 0 || retiredFavourites.length > 0) && (
+          <>
+            <FavouritesSection
+              rows={sortedFavourites}
+              retired={retiredFavourites}
+              badge={badge}
+              onSelect={openBox}
+              onRemove={favourites.remove}
+            />
+            {rows.length > 0 && <h3 className="m-0 px-5 pt-2 text-[13px] font-semibold text-fg-muted">{t.favourites.nearby}</h3>}
+          </>
+        )}
         {listNote === 'empty' && <p className="m-0 px-5 py-6 text-center text-sm text-fg-muted">{t.list.emptyView}</p>}
-        <BoxList rows={rows} onSelect={openBox} />
+        <BoxList rows={sortedRows} badge={badge} onSelect={openBox} />
         {total > rows.length && rows.length > 0 && (
           <p className="m-0 px-5 pt-1 pb-4 text-center text-xs text-fg-muted">{t.list.truncated(rows.length, total)}</p>
         )}
@@ -510,9 +568,9 @@ export function App() {
 }
 
 /** Keyed by box in App, so each box starts from its own cached answer */
-function BoxAvailability({ box }: { box: IBoxBoxLocation }) {
+function BoxAvailability({ box, need }: { box: IBoxBoxLocation; need: SizeNeed | null }) {
   const availability = useAvailability(box);
-  return <AvailabilityList state={availability} onRefresh={availability.refresh} />;
+  return <AvailabilityList state={availability} onRefresh={availability.refresh} need={need} />;
 }
 
 export default App;

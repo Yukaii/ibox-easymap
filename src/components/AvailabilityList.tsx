@@ -4,6 +4,7 @@ import type { AvailabilityState } from '../hooks/useAvailability';
 import { useI18n } from '../i18n';
 import { formatMinutesAgo } from '../i18n/format';
 import { type Fill, fillLevel, formatSizeCm, sizeKey, sizeName, totalAvailability } from '../utils/boxSize';
+import { matchesNeed, type SizeNeed } from '../utils/sizeNeed';
 
 const BAR: Record<Fill, string> = { free: 'bg-brand', low: 'bg-amber-500', full: 'bg-red-500' };
 const TEXT: Record<Fill, string> = {
@@ -22,7 +23,14 @@ function useMinutesSince(time: number | null): number | null {
   return time === null ? null : Math.max(0, Math.floor((now - time) / 60_000));
 }
 
-export function AvailabilityList({ state, onRefresh }: { state: AvailabilityState; onRefresh: () => void }) {
+interface AvailabilityListProps {
+  state: AvailabilityState;
+  onRefresh: () => void;
+  /** Highlights the sizes a parcel of this need fits into */
+  need?: SizeNeed | null;
+}
+
+export function AvailabilityList({ state, onRefresh, need }: AvailabilityListProps) {
   const { locale, t } = useI18n();
   const minutes = useMinutesSince(state.fetchedAt);
   const sizes = state.sizes;
@@ -102,14 +110,20 @@ export function AvailabilityList({ state, onRefresh }: { state: AvailabilityStat
             const fill = fillLevel(size.FreeCount, size.TotalCount);
             const label = sizeName(size, t.sizes) ?? t.availability.unnamedSize;
             const percent = size.TotalCount > 0 ? (size.FreeCount / size.TotalCount) * 100 : 0;
+            const matches = need ? matchesNeed(size, need) : false;
             return (
               <li
                 key={sizeKey(size)}
-                className="grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 border-b border-line py-2 last:border-b-0"
-                aria-label={t.availability.sizeRow(label, size.FreeCount, size.TotalCount)}
+                className={`grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 border-b border-line py-2 last:border-b-0 ${matches ? '-mx-2 rounded-lg border-transparent bg-brand/10 px-2' : ''}`}
+                aria-label={`${t.availability.sizeRow(label, size.FreeCount, size.TotalCount)}${matches ? ` (${t.sizeNeed.matches})` : ''}`}
               >
                 <span className="min-w-0" aria-hidden="true">
-                  <span className="block text-[15px] font-medium text-fg">{label}</span>
+                  <span className="flex items-center gap-1.5 text-[15px] font-medium text-fg">
+                    {label}
+                    {matches && (
+                      <span className="rounded bg-brand-strong px-1 py-px text-[10px] leading-tight font-semibold text-white">{t.sizeNeed.matches}</span>
+                    )}
+                  </span>
                   <span className="block text-xs text-fg-muted tabular-nums">{formatSizeCm(size)} cm</span>
                 </span>
                 <span className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">

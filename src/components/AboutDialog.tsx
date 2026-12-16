@@ -1,7 +1,9 @@
 import { X } from 'lucide-react';
-import { type Ref, useEffect, useRef } from 'react';
+import { type Ref, useEffect, useRef, useState } from 'react';
+import { fetchDataUpdated } from '../api';
 import { Logo } from '../Logo';
 import { useI18n } from '../i18n';
+import { formatDataDate } from '../utils/dataDate';
 
 /**
  * A native modal <dialog>: focus trap, Escape and inert background come from the browser. A tap
@@ -10,6 +12,16 @@ import { useI18n } from '../i18n';
 export function AboutDialog({ ref }: { ref?: Ref<HTMLDialogElement> }) {
   const { t } = useI18n();
   const innerRef = useRef<HTMLDialogElement>(null);
+  const [updated, setUpdated] = useState<string | null>(null);
+
+  // When the location data was crawled (ibox-summary.json); the line simply doesn't show without it
+  useEffect(() => {
+    let cancelled = false;
+    fetchDataUpdated().then((iso) => !cancelled && setUpdated(formatDataDate(iso)));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = innerRef.current;
@@ -48,7 +60,10 @@ export function AboutDialog({ ref }: { ref?: Ref<HTMLDialogElement> }) {
           </h2>
         </div>
         <p className="m-0 mt-4 text-[15px] leading-relaxed">{t.about.body}</p>
-        <p className="m-0 mt-2 text-sm text-fg-muted">{t.about.note}</p>
+        <p className="m-0 mt-2 text-sm text-fg-muted">
+          {t.about.note}
+          {updated && <span className="mt-1 block tabular-nums">{t.dataUpdated(updated)}</span>}
+        </p>
         {t.about.translation && <p className="m-0 mt-2 text-sm text-fg-muted">{t.about.translation}</p>}
         <p className="m-0 mt-2 text-sm text-fg-muted">{t.about.unofficial}</p>
       </div>
