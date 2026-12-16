@@ -26,6 +26,21 @@ If you are answering questions like "where is the i郵箱 in 信義區?" or "wha
 
 超大箱 90×50×47, 加大箱 50×50×47, 特大箱 34×31×47, 大箱 34×27×47, 寬中箱 34×24×47, 中箱 34×17×47, 薄箱 34×12×47, 小箱 14×17×47. Each locker has its own mix.
 
+## MCP server (for AI assistants)
+
+A read-only Model Context Protocol server answers "where is an i郵箱 near X" and "does it have a free large compartment" directly. No authentication.
+
+- Endpoint: `https://mcp.ibox.yukai.dev/mcp`, Streamable HTTP, stateless (POST only; JSON responses). Protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`. Client config: `{ "mcpServers": { "ibox-easymap": { "url": "https://mcp.ibox.yukai.dev/mcp" } } }`; stdio-only clients: `npx mcp-remote https://mcp.ibox.yukai.dev/mcp`.
+- [Server Card](https://mcp.ibox.yukai.dev/mcp/server-card) (`application/mcp-server-card+json`) and [AI Catalog](https://ibox.yukai.dev/.well-known/ai-catalog.json). Registry name `dev.yukai/ibox-easymap`.
+- Tools:
+  - `find_nearby_iboxes`: `lat` + `lng`, or `place` (a Taiwan address, road, district, county or locker name in Chinese or English, matched against the locker data; there is no geocoder, so landmarks may not resolve and an ambiguous place returns candidate areas), `limit` (1–20, default 5), optional `size` (`small` 小箱, `medium` 中箱, `large` 大箱, `xlarge` 特大箱; bigger compartments count). Nearest first with distance; with `size`, the nearest 8 are checked live and those with room come first.
+  - `search_iboxes`: `query` (name, address, road, district or county; Chinese or English; 台/臺 folded), `limit` (1–20, default 10), optional `lat` + `lng` to sort by distance. Drops the house number, 弄 and 巷 when nothing matches.
+  - `get_ibox`: `id` (ADMId). Name, address, on-site location, coordinates, generation, directions links and the compartment size catalogue.
+  - `get_ibox_availability`: `id`, or `ids` (up to 10), optional `size`. Live free/total per compartment size from Chunghwa Post.
+- Every locker result has `url` (its static page, `/box/<ADMId>/?utm_source=mcp`) and `appUrl` (the map with live availability, `/?box=<ADMId>&utm_source=mcp`); English fields (`nameEn`, `addressEn`, `locationEn`) where known.
+- Limits, to protect Chunghwa Post's service: 60 requests a minute per client; 10 calls a minute that need a live lookup; live answers cached 60 s; at most 3 upstream requests at once. Don't poll. Browser requests with an `Origin` header are refused unless allow-listed.
+- Privacy: it logs nothing, stores no queries and has no analytics; see [/privacy/](https://ibox.yukai.dev/privacy/).
+
 ## Source
 
-- Code: https://github.com/Yukaii/ibox-easymap
+- Code: https://github.com/Yukaii/ibox-easymap (MCP server in `workers/mcp/`)

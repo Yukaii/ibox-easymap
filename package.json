@@ -9,13 +9,17 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint",
-    "test": "bun test ./src ./scripts",
+    "test": "bun test ./src ./scripts ./workers",
+    "test:mcp": "bun test ./workers",
+    "typecheck:mcp": "tsc --noEmit -p workers/mcp",
     "crawl": "bun run crawler.ts",
     "icons": "bun run scripts/generate-icons.ts",
     "dump-data": "bash scripts/dump-data.sh",
     "update-data": "bash scripts/update-data.sh",
     "setup-data": "bash scripts/setup-databranch.sh",
-    "deploy:worker": "cd workers && wrangler deploy --env production"
+    "deploy:worker": "cd workers && wrangler deploy --env production",
+    "dev:mcp": "cd workers/mcp && wrangler dev",
+    "deploy:mcp": "cd workers/mcp && wrangler deploy --env production"
   },
   "dependencies": {
     "lucide-react": "^1.93.0",

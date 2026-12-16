@@ -31,3 +31,18 @@ jobs:
           git fetch --no-tags --depth=1 origin data:data
           bun run dump-data
           bun run build
+
+  # The MCP Worker (workers/mcp/): its own typecheck (Worker libs), tests, and a bundle check that
+  # every import resolves without Node built-ins. Deployment stays manual (bun run deploy:mcp).
+  mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck:mcp
+      - run: bun run test:mcp
+      - name: Bundle the Worker
+        run: bun build workers/mcp/src/index.ts --target=browser --outdir=/tmp/mcp-bundle

@@ -1,0 +1,140 @@
+{
+ "counties": {
+  "臺北市": "Taipei City",
+  "新北市": "New Taipei City",
+  "新竹市": "Hsinchu City",
+  "基隆市": "Keelung City",
+  "臺中市": "Taichung City",
+  "高雄市": "Kaohsiung City"
+ },
+ "districts": {
+  "臺北市南港區": "Nangang Dist.",
+  "臺北市大安區": "Da’an Dist.",
+  "臺北市信義區": "Xinyi Dist.",
+  "新北市板橋區": "Banqiao Dist.",
+  "新北市中和區": "Zhonghe Dist.",
+  "新竹市東區": "East Dist.",
+  "基隆市信義區": "Xinyi Dist.",
+  "臺中市東區": "East Dist.",
+  "臺中市北區": "North Dist.",
+  "高雄市新興區": "Xinxing Dist.",
+  "高雄市鳥松區": "Niaosong Dist."
+ },
+ "boxes": {
+  "106": {
+   "name": "Taipei Dunnan Post Office (B) i-Box",
+   "location": "Left side inside the side entrance",
+   "address": "No. 9, Ln. 170, Sec. 4, Zhongxiao E. Rd., Da’an Dist., Taipei City"
+  },
+  "694": {
+   "name": "Nangang Kunyang Post Office i-Box",
+   "location": "Opposite the ATM area",
+   "address": "No. 402, Sec. 6, Zhongxiao E. Rd., Nangang Dist., Taipei City"
+  },
+  "696": {
+   "name": "Taipei Xinyi Post Office i-Box",
+   "location": "Opposite the ATM area",
+   "address": "No. 76, Songlian Rd., Xinyi Dist., Taipei City"
+  },
+  "844": {
+   "location": "Entrance",
+   "address": "No. 466, Zhongzheng Rd., Zhonghe Dist., New Taipei City"
+  },
+  "993": {
+   "name": "Taipei Shifu Post Office i-Box",
+   "address": "B2, No. 1, Shifu Rd., Xinyi Dist., Taipei City"
+  },
+  "1000": {
+   "name": "Nangang Yucheng Elementary School Parking Lot i-Box",
+   "location": "Wall right of the parking lot Exit 1",
+   "address": "No. 23, Kunyang St., Nangang Dist., Taipei City"
+  },
+  "1001": {
+   "name": "Nangang Yucheng Park Parking Lot i-Box",
+   "location": "Wall right of the parking lot 1F Exit 2",
+   "address": "No. 118, Chengfu Rd., Nangang Dist., Taipei City"
+  },
+  "1003": {
+   "name": "Nangang Industrial Vocational High School i-Box",
+   "address": "No. 350, Sec. 1, Nangang Rd., Nangang Dist., Taipei City"
+  },
+  "1026": {
+   "name": "Xinyi Sports Center i-Box",
+   "location": "Left of the main entrance",
+   "address": "No. 100, Songqin Rd., Xinyi Dist., Taipei City"
+  },
+  "1041": {
+   "name": "Banqiao Dating New Town Right Passage i-Box",
+   "address": "Next to No. 59, Guoguang Rd., Banqiao Dist., New Taipei City"
+  },
+  "1042": {
+   "name": "Banqiao Dating New Town Left Passage i-Box",
+   "address": "Next to No. 57, Guoguang Rd., Banqiao Dist., New Taipei City"
+  },
+  "1073": {
+   "name": "Xinxing Post Office (A) i-Box",
+   "location": "Right of the self-service post office entrance",
+   "address": "No. 179, Zhongzheng 3rd Rd., Xinxing Dist., Kaohsiung City"
+  },
+  "1190": {
+   "name": "Taichung Dazhi Post Office i-Box",
+   "location": "Left of the ATM",
+   "address": "No. 676, Jiancheng Rd., East Dist., Taichung City"
+  },
+  "1198": {
+   "name": "Taichung Da’an Maoyi Building i-Box",
+   "location": "Right side inside the management office lobby",
+   "address": "No. 424, Zhongming Rd., North Dist., Taichung City"
+  },
+  "1327": {
+   "name": "Taipei Metro Zhongxiao Dunhua Station i-Box",
+   "location": "Near Exit 4",
+   "address": "No. 182, Sec. 4, Zhongxiao E. Rd., Da’an Dist., Taipei City"
+  },
+  "1331": {
+   "name": "Taipei Metro Kunyang Station i-Box",
+   "location": "Next to Exit 2",
+   "address": "No. 451, Sec. 6, Zhongxiao E. Rd., Nangang Dist., Taipei City"
+  },
+  "1417": {
+   "name": "Niaosong Post Office i-Box",
+   "location": "Left of the main entrance",
+   "address": "No. 311, Zhongzheng Rd., Niaosong Dist., Kaohsiung City"
+  },
+  "1456": {
+   "name": "Keelung Xiaogang Vil. Activity Center i-Box",
+   "location": "Left of the main entrance",
+   "address": "No. 256-1, Shen'aokeng Rd., Xinyi Dist., Keelung City"
+  },
+  "1457": {
+   "name": "Keelung Dongfeng St. i-Box",
+   "location": "Right of the main entrance",
+   "address": "No. 154, Dongfeng St., Xinyi Dist., Keelung City"
+  },
+  "1536": {
+   "name": "Taipei Dunnan Post Office (A) i-Box",
+   "location": "Inside the side entrance",
+   "address": "No. 9, Ln. 170, Sec. 4, Zhongxiao E. Rd., Da’an Dist., Taipei City"
+  },
+  "1672": {
+   "name": "Hsinchu Postal Building (A) i-Box",
+   "location": "Right of the post office ATM",
+   "address": "No. 81, Wuchang St., East Dist., Hsinchu City"
+  },
+  "1673": {
+   "name": "Hsinchu Wuchang St. Post Office (B) i-Box",
+   "location": "Right of the main entrance",
+   "address": "No. 95, Beida Rd., East Dist., Hsinchu City"
+  },
+  "1832": {
+   "name": "Taichung Yatai Yunduan Building i-Box",
+   "location": "Right side inside the back entrance",
+   "address": "No. 360, Sec. 2, Taiwan Blvd., North Dist., Taichung City"
+  },
+  "1998": {
+   "name": "Nangang Xiaowan Social Housing i-Box",
+   "location": "Wall left of Bldg. A foyer",
+   "address": "No. 250, Xiangyang Rd., Nangang Dist., Taipei City"
+  }
+ }
+}
