@@ -120,14 +120,9 @@ export const ko: Messages = {
     close: '닫기',
     installClose: '설치 안내 닫기',
     installTitle: '홈 화면에 추가',
-    installSubtitle: '더 편하게 사용하세요',
-    featureLaunch: '브라우저 없이 한 번에 실행',
-    featureOffline: '오프라인에서도 i-Box 위치 확인',
-    featureFullscreen: '전체 화면의 깔끔한 화면',
+    installSubtitle: '오프라인에서도 i-Box 위치 확인',
     installing: '설치 중…',
-    install: '지금 설치',
-    later: '나중에',
-    installNote: 'Android Chrome, Edge, 삼성 인터넷에서 사용할 수 있습니다',
+    install: '설치',
   },
 
   sizeNeed: {
@@ -164,5 +159,14 @@ export const ko: Messages = {
 
   map: {
     label: '지도',
+    controls: {
+      zoomIn: '확대',
+      zoomOut: '축소',
+      resetBearing: '드래그하여 지도 회전, 클릭하면 북쪽으로',
+      findMyLocation: '내 위치 찾기',
+      locationNotAvailable: '위치를 확인할 수 없음',
+      toggleAttribution: '지도 출처 표시/숨기기',
+      mapFeedback: '지도 피드백',
+    },
   },
 };

@@ -2,6 +2,8 @@
  * Platform detection utilities for PWA installation
  */
 
+import { dismissedRecently } from '../utils/pwa';
+
 export interface PlatformInfo {
   isAndroid: boolean;
   isIOS: boolean;
@@ -93,18 +95,10 @@ export function getPlatformInfo(): PlatformInfo {
 }
 
 /**
- * Checks if the user has previously dismissed the install prompt
+ * Checks if the user has dismissed the install prompt in the last week
  */
 export function hasUserDismissedInstallPrompt(): boolean {
-  const dismissed = localStorage.getItem('pwa-install-dismissed');
-  if (!dismissed) return false;
-
-  const dismissedDate = new Date(dismissed);
-  const now = new Date();
-  const daysSinceDismissal = (now.getTime() - dismissedDate.getTime()) / (1000 * 60 * 60 * 24);
-
-  // Show again after 7 days
-  return daysSinceDismissal < 7;
+  return dismissedRecently(localStorage.getItem('pwa-install-dismissed'), Date.now());
 }
 
 /**

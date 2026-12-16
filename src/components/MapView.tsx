@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, Point, Polygon } from 'geojson';
-import { type GeoJSONSource, setWorkerUrl } from 'maplibre-gl';
+import { type GeoJSONSource, type Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import MapLibre, {
@@ -14,6 +14,7 @@ import MapLibre, {
 import { useI18n } from '../i18n';
 import { type Bounds, distanceMeters, type LngLat } from '../utils/geo';
 import { localizeMapLabels } from '../utils/mapLabels';
+import { mapLibreLocale } from '../utils/mapLocale';
 import { circlePolygon, mapStyleUrl, TAIWAN_VIEW } from '../utils/mapView';
 
 // maplibre-gl v6 no longer inlines its worker; it must be bundled and registered explicitly.
@@ -73,6 +74,37 @@ export function MapView({
   const { locale, t } = useI18n();
   const mapRef = useRef<MapRef>(null);
   const [loaded, setLoaded] = useState(false);
+  /** The messages the map's controls were built from (the `locale` option at first, then each patch) */
+  const builtWith = useRef(t);
+  /** Bumped to rebuild the controls (they're keyed by it) after their strings change */
+  const [controlsBuild, setControlsBuild] = useState(0);
+
+  // Control tooltips and labels follow the language too. MapLibre takes them only as the `locale`
+  // option and reads them when a control is added, with no setter: patch the table it reads, then
+  // rebuild the controls so they read it again. The camera is untouched. Follows `t`, not `locale`:
+  // a lazily loaded language switches `locale` first and its messages arrive later.
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!loaded || !map || builtWith.current === t) return;
+    builtWith.current = t;
+    Object.assign(map._locale, mapLibreLocale(t.map));
+    map.getCanvas().setAttribute('aria-label', t.map.label);
+    setControlsBuild((n) => n + 1);
+  }, [loaded, t]);
+
+  // A compact attribution starts open, on load and whenever it's rebuilt: keep it to its (i) button.
+  // It can also open once its source data arrives after the rebuild, so collapse again when idle.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: controlsBuild and desktop are the rebuilds to follow
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!loaded || !map) return;
+    const collapse = () => collapseAttribution(map);
+    collapse();
+    map.once('idle', collapse);
+    return () => {
+      map.off('idle', collapse);
+    };
+  }, [loaded, controlsBuild, desktop]);
 
   // Base-map labels follow the language. Runs on every styledata (the dark/light switch replaces
   // the style and its labels); localizeMapLabels is idempotent, so its own changes end the loop.
@@ -181,14 +213,13 @@ export function MapView({
         onMouseEnter={() => setCursor('pointer')}
         onMouseLeave={() => setCursor('auto')}
         cursor={cursor}
-        onLoad={(event) => {
-          // Compact attribution starts open; keep it to its (i) button until asked
-          event.target.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+        onLoad={() => {
           reportView();
           setLoaded(true);
         }}
         onMoveEnd={reportView}
         attributionControl={false}
+        locale={mapLibreLocale(t.map)}
         dragRotate={false}
         touchPitch={false}
         pitchWithRotate={false}
@@ -264,11 +295,15 @@ export function MapView({
           />
         </Source>
 
-        {desktop && <NavigationControl position="top-right" showCompass={false} />}
-        <AttributionControl position={desktop ? 'bottom-right' : 'top-right'} compact />
+        {desktop && <NavigationControl key={`nav-${controlsBuild}`} position="top-right" showCompass={false} />}
+        <AttributionControl key={`attrib-${controlsBuild}-${desktop}`} position={desktop ? 'bottom-right' : 'top-right'} compact />
       </MapLibre>
     </section>
   );
+}
+
+function collapseAttribution(map: MapLibreMap) {
+  map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
 }
 
 function reducedMotion(): boolean {

@@ -76,7 +76,8 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
         </button>
       </div>
 
-      <div className="mt-3 flex gap-2 px-2">
+      {/* A container: on narrow rows the official link shrinks to its icon rather than run off the edge */}
+      <div className="@container mt-3 flex gap-2 px-2">
         {position && (
           <a
             href={googleDirectionsUrl(position)}
@@ -97,9 +98,9 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
           <Share2 className="h-4 w-4" aria-hidden="true" />
           <span className={apple ? 'sr-only' : ''}>{t.detail.share}</span>
         </button>
-        <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+        <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" title={t.detail.official} className={secondaryButton}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          <span className={apple ? 'sr-only' : ''}>{t.detail.official}</span>
+          <span className={apple ? 'sr-only' : 'sr-only @[23rem]:not-sr-only'}>{t.detail.official}</span>
         </a>
       </div>
     </div>

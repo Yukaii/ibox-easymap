@@ -38,7 +38,7 @@ export function SizeFilter({ need, onChange, updatedAt, loading, canRefresh, onR
         {options.map(({ value, label }) => (
           <label key={value ?? 'any'} className="flex h-11 shrink-0 cursor-pointer items-center px-0.5">
             <input type="radio" name="size-need" className="peer sr-only" checked={need === value} onChange={() => onChange(value)} />
-            <span className="flex h-8 min-w-11 items-center justify-center rounded-full border border-line px-3 text-sm font-medium whitespace-nowrap text-fg transition-colors peer-checked:border-brand-strong peer-checked:bg-brand-strong peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-strong peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas hover:bg-surface peer-checked:hover:bg-brand-ink">
+            <span className="flex h-8 min-w-11 items-center justify-center rounded-full border border-line px-2.5 text-sm font-medium whitespace-nowrap text-fg transition-colors peer-checked:border-brand-strong peer-checked:bg-brand-strong peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-strong peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas hover:bg-surface peer-checked:hover:bg-brand-ink">
               {label}
             </span>
           </label>

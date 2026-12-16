@@ -1,4 +1,5 @@
 import type { BoxText } from '../i18n/boxTranslations';
+import { keepTogether } from '../utils/text';
 
 interface BoxTextLinesProps {
   value: BoxText;
@@ -15,7 +16,16 @@ export function BoxTextLines({ value, className = 'block', originalClassName = '
   return (
     <>
       <span lang={value.lang} className={className}>
-        {value.text}
+        {keepTogether(value.text).map((run, i) =>
+          run.nowrap ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional and never reorder
+            <span key={i} className="whitespace-nowrap">
+              {run.text}
+            </span>
+          ) : (
+            run.text
+          ),
+        )}
       </span>
       {value.original && (
         <span lang="zh-Hant-TW" className={originalClassName}>

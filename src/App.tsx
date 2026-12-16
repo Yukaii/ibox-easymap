@@ -13,6 +13,8 @@ import { MapView, type MapViewHandle, type MapViewState } from './components/Map
 import { Menu } from './components/Menu';
 import { SearchBar, type SearchOption, SearchSuggestions } from './components/SearchBar';
 import { SizeFilter } from './components/SizeFilter';
+import { InstallPrompt } from './components/pwa/InstallPrompt';
+import { ReloadPrompt } from './components/pwa/ReloadPrompt';
 import { Toast } from './components/Toast';
 import { useAvailability } from './hooks/useAvailability';
 import { useBoxes } from './hooks/useBoxes';
@@ -307,10 +309,10 @@ export function App() {
     : undefined;
 
   // ── actions ─────────────────────────────────────────────────────────────────
-  const showToast = (message: string) => {
+  const showToast = (message: string, duration = 2500) => {
     window.clearTimeout(toastTimer.current);
     setToast(message);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2500);
+    toastTimer.current = window.setTimeout(() => setToast(null), duration);
   };
 
   const share = (data: { title: string; text?: string; url: string }) => {
@@ -562,7 +564,24 @@ export function App() {
       </BottomSheet>
 
       <AboutDialog ref={aboutRef} />
-      <Toast message={toast} />
+
+      {/* Notices: under the top bar, clear of the menu and the map's (i) on phones, beside the panel
+          on desktop. At full the sheet covers everything: prompts wait, and toasts move to the
+          bottom edge rather than land on the search field or the box header. */}
+      <div
+        className="pointer-events-none absolute z-40 flex flex-col items-center gap-2"
+        style={
+          desktop
+            ? { top: 'calc(var(--safe-top) + 0.75rem)', left: PANEL_WIDTH + 12, right: 'calc(4rem + var(--safe-right))' }
+            : snap === 'full'
+              ? { bottom: 'calc(var(--safe-bottom) + 1.5rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(0.75rem + var(--safe-right))' }
+              : { top: 'calc(var(--safe-top) + 4rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(2.75rem + var(--safe-right))' }
+        }
+      >
+        <Toast message={toast} />
+        <ReloadPrompt hidden={!desktop && snap === 'full'} onOfflineReady={(message) => showToast(message, 4000)} />
+        <InstallPrompt hidden={!desktop && snap === 'full'} />
+      </div>
     </div>
   );
 }

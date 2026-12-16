@@ -121,14 +121,9 @@ export const en: Messages = {
     close: 'Close',
     installClose: 'Close install prompt',
     installTitle: 'Add to Home Screen',
-    installSubtitle: 'For a better experience',
-    featureLaunch: 'Opens in one tap, no browser needed',
-    featureOffline: 'Browse i-Box locations even offline',
-    featureFullscreen: 'Full screen, with a cleaner interface',
+    installSubtitle: 'Browse i-Box locations even offline',
     installing: 'Installing…',
-    install: 'Install now',
-    later: 'Later',
-    installNote: 'Works in Android Chrome, Edge and Samsung Internet',
+    install: 'Install',
   },
 
   sizeNeed: {
@@ -165,5 +160,14 @@ export const en: Messages = {
 
   map: {
     label: 'Map',
+    controls: {
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      resetBearing: 'Drag to rotate the map, click to reset north',
+      findMyLocation: 'Find my location',
+      locationNotAvailable: 'Location not available',
+      toggleAttribution: 'Show or hide map credits',
+      mapFeedback: 'Map feedback',
+    },
   },
 };
