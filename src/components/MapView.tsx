@@ -74,26 +74,30 @@ export function MapView({
   const { locale, t } = useI18n();
   const mapRef = useRef<MapRef>(null);
   const [loaded, setLoaded] = useState(false);
-  /** The language the controls were last built in; they're keyed by it so a change rebuilds them */
-  const [controlsLocale, setControlsLocale] = useState(locale);
+  /** The messages the map's controls were built from (the `locale` option at first, then each patch) */
+  const builtWith = useRef(t);
+  /** Bumped to rebuild the controls (they're keyed by it) after their strings change */
+  const [controlsBuild, setControlsBuild] = useState(0);
 
   // Control tooltips and labels follow the language too. MapLibre takes them only as the `locale`
   // option and reads them when a control is added, with no setter: patch the table it reads, then
-  // rebuild the controls (keyed by locale) so they read it again. The camera is untouched.
+  // rebuild the controls so they read it again. The camera is untouched. Follows `t`, not `locale`:
+  // a lazily loaded language switches `locale` first and its messages arrive later.
   useEffect(() => {
     const map = mapRef.current?.getMap();
-    if (!loaded || !map) return;
+    if (!loaded || !map || builtWith.current === t) return;
+    builtWith.current = t;
     Object.assign(map._locale, mapLibreLocale(t.map));
     map.getCanvas().setAttribute('aria-label', t.map.label);
-    setControlsLocale(locale);
-  }, [loaded, locale, t]);
+    setControlsBuild((n) => n + 1);
+  }, [loaded, t]);
 
   // A compact attribution starts open, on load and whenever it's rebuilt: keep it to its (i) button
-  // biome-ignore lint/correctness/useExhaustiveDependencies: controlsLocale and desktop are the rebuilds to follow
+  // biome-ignore lint/correctness/useExhaustiveDependencies: controlsBuild and desktop are the rebuilds to follow
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (loaded && map) collapseAttribution(map);
-  }, [loaded, controlsLocale, desktop]);
+  }, [loaded, controlsBuild, desktop]);
 
   // Base-map labels follow the language. Runs on every styledata (the dark/light switch replaces
   // the style and its labels); localizeMapLabels is idempotent, so its own changes end the loop.
@@ -284,8 +288,8 @@ export function MapView({
           />
         </Source>
 
-        {desktop && <NavigationControl key={`nav-${controlsLocale}`} position="top-right" showCompass={false} />}
-        <AttributionControl key={`attrib-${controlsLocale}-${desktop}`} position={desktop ? 'bottom-right' : 'top-right'} compact />
+        {desktop && <NavigationControl key={`nav-${controlsBuild}`} position="top-right" showCompass={false} />}
+        <AttributionControl key={`attrib-${controlsBuild}-${desktop}`} position={desktop ? 'bottom-right' : 'top-right'} compact />
       </MapLibre>
     </section>
   );
