@@ -30,6 +30,10 @@ To find the nearest box with a free 中箱 you opened boxes one by one.
 
 ![Desktop, 1280×800](after-1280-desktop.jpg)
 
+| English (S/M/L/L+ from `t.sizes`, bilingual box names) | English desktop detail |
+| --- | --- |
+| ![](after-390-en.png) | ![](after-1280-en-detail.jpg) |
+
 ## Size need
 
 Chips: 不限 · 小箱 · 中箱 · 大箱 · 特大箱 (English: Any · S · M · L · L+; each locale's names come
