@@ -130,6 +130,38 @@ export const ja: Messages = {
     installNote: 'Android の Chrome・Edge・Samsung インターネットで利用できます',
   },
 
+  sizeNeed: {
+    legend: '必要なロッカーのサイズ',
+    label: 'サイズ',
+    any: '指定なし',
+    hint: (cm) => `${cm} cm 以内（大きいロッカーも含む）`,
+    sortNote: '空きのある場所を優先',
+    refresh: '一覧の空き状況を再確認',
+    freeCount: (free) => `空き ${num(free)}`,
+    full: '満室',
+    none: 'このサイズなし',
+    unknownLabel: '空き状況を取得できません',
+    loadingLabel: '空き状況を確認中',
+    rowLabel: (size, free) => (free > 0 ? `${size}以上：空き ${num(free)}` : `${size}以上：満室`),
+    noneLabel: (size) => `${size}以上のロッカーなし`,
+    matches: '対応',
+  },
+
+  favourites: {
+    title: 'お気に入り',
+    nearby: '近く',
+    add: 'お気に入りに追加',
+    remove: 'お気に入りから削除',
+    added: 'お気に入りに追加しました',
+    removed: 'お気に入りから削除しました',
+    retired: '廃止',
+    retiredName: (id) => `ｉ郵箱（番号 ${id}）`,
+    retiredHint: '最新データにありません',
+    removeRetired: (name) => `お気に入りから削除：${name}`,
+  },
+
+  dataUpdated: (date) => `位置データ更新日 ${date}`,
+
   map: {
     label: '地図',
   },

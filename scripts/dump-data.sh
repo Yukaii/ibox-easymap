@@ -48,6 +48,15 @@ else
     exit 1
 fi
 
+# The crawl summary (its lastUpdated is shown in the about dialog). Optional: the app copes without it.
+if [ -d "ibox-easymap-databranch" ] && [ -f "ibox-easymap-databranch/ibox-summary.json" ]; then
+    cp ibox-easymap-databranch/ibox-summary.json public/ibox-summary.json
+elif git show-ref --verify --quiet refs/heads/data && git show data:ibox-summary.json > /dev/null 2>&1; then
+    git show data:ibox-summary.json > public/ibox-summary.json
+else
+    echo -e "${YELLOW}⚠️  No ibox-summary.json found; the about dialog won't show the data date${NC}"
+fi
+
 # Show stats
 RECORD_COUNT=$(jq 'length' public/ibox-boxes.json)
 FILE_SIZE=$(du -h public/ibox-boxes.json | cut -f1)

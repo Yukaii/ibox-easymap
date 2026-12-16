@@ -131,6 +131,38 @@ export const en: Messages = {
     installNote: 'Works in Android Chrome, Edge and Samsung Internet',
   },
 
+  sizeNeed: {
+    legend: 'Locker size you need',
+    label: 'Size',
+    any: 'Any',
+    hint: (cm) => `Up to ${cm} cm (larger lockers count too)`,
+    sortNote: 'boxes with free ones first',
+    refresh: 'Check free lockers in the list again',
+    freeCount: (free) => `${num(free)} free`,
+    full: 'Full',
+    none: 'No such size',
+    unknownLabel: 'Free lockers unavailable',
+    loadingLabel: 'Checking free lockers',
+    rowLabel: (size, free) => (free > 0 ? `${size} or larger: ${num(free)} free` : `${size} or larger: full`),
+    noneLabel: (size) => `No ${size} or larger lockers`,
+    matches: 'Fits',
+  },
+
+  favourites: {
+    title: 'Saved',
+    nearby: 'Nearby',
+    add: 'Save',
+    remove: 'Remove from saved',
+    added: 'Saved',
+    removed: 'Removed from saved',
+    retired: 'Retired',
+    retiredName: (id) => `i-Box #${id}`,
+    retiredHint: 'No longer in the latest data',
+    removeRetired: (name) => `Remove from saved: ${name}`,
+  },
+
+  dataUpdated: (date) => `Locations updated ${date}`,
+
   map: {
     label: 'Map',
   },

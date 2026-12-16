@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchBoxAvailability } from '../api';
 import type { BoxSize, IBoxBoxLocation } from '../types';
+import { availabilityCache as cache } from '../utils/availabilityCache';
 import { sortBySize } from '../utils/boxSize';
 
 export type AvailabilityState =
@@ -8,13 +9,13 @@ export type AvailabilityState =
   | { status: 'ready'; sizes: BoxSize[]; fetchedAt: number }
   | { status: 'error' | 'offline'; sizes: BoxSize[] | null; fetchedAt: number | null };
 
-/** Re-opening a box within this long shows the last answer instead of asking again. */
-const FRESH_MS = 60_000;
-const cache = new Map<string, { sizes: BoxSize[]; fetchedAt: number }>();
-
+/**
+ * Re-opening a box within the cache's TTL shows the last answer instead of asking again. The
+ * cache is shared with the list badges, so a box the list just fetched opens instantly.
+ */
 function initial(box: IBoxBoxLocation): AvailabilityState {
   const cached = cache.get(box.ADMId);
-  if (cached && Date.now() - cached.fetchedAt < FRESH_MS) return { status: 'ready', ...cached };
+  if (cached && cache.isFresh(box.ADMId)) return { status: 'ready', ...cached };
   return { status: 'loading', sizes: cached?.sizes ?? null, fetchedAt: cached?.fetchedAt ?? null };
 }
 
@@ -44,9 +45,7 @@ export function useAvailability(box: IBoxBoxLocation) {
         setState((s) => ({ status: navigator.onLine ? 'error' : 'offline', sizes: s.sizes, fetchedAt: s.fetchedAt }));
         return;
       }
-      const entry = { sizes: sortBySize(sizes), fetchedAt: Date.now() };
-      cache.set(box.ADMId, entry);
-      setState({ status: 'ready', ...entry });
+      setState({ status: 'ready', ...cache.set(box.ADMId, sortBySize(sizes)) });
     });
     return () => {
       cancelled = true;

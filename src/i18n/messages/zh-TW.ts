@@ -142,6 +142,41 @@ const source = {
     installNote: '適用於 Android Chrome、Edge 與 Samsung 瀏覽器',
   },
 
+  /** "I need a ___ locker" chips; the sizes themselves are `sizes` above */
+  sizeNeed: {
+    legend: '需要的箱格大小',
+    label: '尺寸',
+    any: '不限',
+    /** e.g. 「34×17×47 cm 以內（含更大箱格）」 */
+    hint: (cm: string) => `${cm} cm 以內（含更大箱格）`,
+    sortNote: '有空格的排前面',
+    refresh: '重新查詢列表的空格',
+    freeCount: (free: number) => `${num(free)} 格`,
+    full: '已滿',
+    none: '無此尺寸',
+    unknownLabel: '無法取得空格',
+    loadingLabel: '查詢空格中',
+    rowLabel: (size: string, free: number) => (free > 0 ? `${size}或更大：${num(free)} 格可用` : `${size}或更大：已滿`),
+    noneLabel: (size: string) => `沒有${size}或更大的箱格`,
+    matches: '符合',
+  },
+
+  favourites: {
+    title: '常用',
+    nearby: '附近',
+    add: '加入常用',
+    remove: '從常用移除',
+    added: '已加入常用',
+    removed: '已從常用移除',
+    retired: '已停用',
+    retiredName: (id: string) => `ｉ郵箱（編號 ${id}）`,
+    retiredHint: '已不在最新資料中',
+    removeRetired: (name: string) => `從常用移除：${name}`,
+  },
+
+  /** `date` is 2026-12-16 */
+  dataUpdated: (date: string) => `位置資料更新於 ${date}`,
+
   map: {
     label: '地圖',
   },
