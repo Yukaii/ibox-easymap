@@ -9,7 +9,7 @@ Static React + Vite + MapLibre PWA that maps Chunghwa Post's ~2,300 ｉ郵箱 pa
 - `bun run typecheck` — `tsc --noEmit` (TypeScript 7) over `src/`, `scripts/`, `crawler.ts` and `vite.config.ts`
 - `bun run lint` — Biome (lint only; formatter off). Bug-class rules are errors; a11y and `any` are warnings to burn down
 - `bun run test` — `bun test` over `src/` and `scripts/`
-- `bun run build` — Vite production build into `dist/` (needs `public/ibox-boxes.json`: run `git fetch origin data:data && bun run dump-data` first)
+- `bun run build` — Vite production build into `dist/`, then `scripts/prerender.ts` writes the static SEO pages and `dist/sitemap.xml` (see SEO). Needs `public/ibox-boxes.json`: run `git fetch origin data:data && bun run dump-data` first
 - `COMPILER_REPORT=1 bun run build` — also lists which components/hooks React Compiler compiled or skipped, and why
 - `bun run icons` — regenerate `public/icons/*.png` and `public/og-image.png` from `public/logo.svg`/`favicon.svg` (needs dumped data; see `docs/brand/README.md`)
 - `bun run crawl` — run the crawler into the current directory; `bun run update-data` crawls into a local data-branch worktree (`bun run setup-data` creates it) and commits
@@ -34,6 +34,17 @@ Display (`src/i18n/boxTranslations.ts`, `useBoxText`, `components/BoxTextLines.t
 ## Deploy
 
 `.github/workflows/deploy.yml` runs on push to `main` and on dispatch: frozen install, dump data, build with `VITE_API_BASE_URL` from repo secrets/vars, publish `dist/` to Pages. `.github/workflows/ci.yml` runs typecheck, lint, test and build on every PR and push to `main`. Dependabot (`.github/dependabot.yml`) groups weekly bumps.
+
+## SEO
+
+The app is client-rendered, so `scripts/prerender.ts` (run by `bun run build` after Vite, ~1 s) writes plain-HTML pages into `dist/` for search engines and agents, from the same dumped data: `/<county>/` (its districts with box counts, generations, the size table, a short FAQ), `/<county>/<district>/` (every box: name, address, on-site location, generation; sibling districts cross-linked) and `/box/<ADMId>/` (address, on-site location, generation, the size table, "查看即時空格" → `/?box=<ADMId>`, Google/Apple directions, the 5 nearest boxes). About 2,700 pages, ~30 MB of HTML (~4 KB each gzipped). Rendering is pure and tested (`scripts/seo/pages.ts`, shell and head metadata in `scripts/seo/template.ts`): Chinese only, no JavaScript needed (one inline theme script follows `localStorage.theme`, else `prefers-color-scheme`), a small inline stylesheet in the brand palette rather than the app's CSS (which pins html/body to the viewport for the map).
+
+- **Say only what the data says.** Which sizes a box has and how many are free come only from the live query, and the data has no opening hours, so the pages never state either: they show the full size catalogue (`utils/boxSize.ts`, via `zhTW.sizes`) and send visitors to the app for the rest.
+- **Slugs**: `scripts/seo/slugs.ts` is a checked-in map of every county and district (from Chunghwa Post's romanisation in `scripts/i18n/post-tables.json`: 大安區 → `da-an`, 新竹市 → `hsinchu-city`). URLs must never change: only add entries. A county or district missing from it fails the build, naming it. ADMId is the box URL.
+- **Metadata**: each page has its own title, description, canonical, Open Graph (`og-image.png`) and JSON-LD (`BreadcrumbList`, plus `ItemList` on indexes and `Place` with `PostalAddress` and `geo` on box pages). The homepage has a `WebSite` node but no `SearchAction`: the app reads no `?q=`. Don't advertise URL parameters the app doesn't handle.
+- **Sitemap**: `dist/sitemap.xml` is generated (no source file). Every `<lastmod>` is the later of the data's `lastUpdated` (`ibox-summary.json`, Taiwan date) and `PAGES_UPDATED` in `scripts/seo/pages.ts`, never the build date (a date that moves every deploy teaches Google to ignore it). Bump `PAGES_UPDATED` when a change alters what the pages say. `public/robots.txt` points to it.
+- **PWA**: `vite.config.ts` keeps the page roots (`box` and every county slug) out of the service worker's navigation fallback (otherwise the SPA shell answers) and out of the precache.
+- **Keep in sync** (tests check the starred ones): the homepage `<noscript>` county links\* and `public/llms.txt` (site guide, URL scheme, data file fields; its county slugs and size list\*) with `slugs.ts` and `boxSize.ts`; `index.html`'s meta description with `zhTW.description`\* (the i18n provider sets it); the "2,300 多座" in that description with the data (checked when data is dumped). Add anything for every page's `<head>` (analytics, verification) through `headSnippet()` in `template.ts`, the one hook.
 
 ## Code map
 

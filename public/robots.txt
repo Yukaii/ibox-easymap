@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+
+# AI / answer-engine crawlers are welcome. The wildcard group above already allows every bot;
+# naming these keeps the intent obvious if the wildcard ever changes.
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Agent-readable site guide: https://ibox.yukai.dev/llms.txt
+Sitemap: https://ibox.yukai.dev/sitemap.xml

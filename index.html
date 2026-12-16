@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
+    <meta name="description" content="查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,17 +19,31 @@
     <meta property="og:site_name" content="ｉ郵箱地圖" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:url" content="https://ibox.yukai.dev/" />
-    <meta property="og:title" content="台灣ｉ郵箱地圖" />
-    <meta property="og:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
+    <meta property="og:title" content="ｉ郵箱地圖｜全台 i郵箱位置、地址與即時空格查詢" />
+    <meta property="og:description" content="查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。" />
     <meta property="og:image" content="https://ibox.yukai.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="ｉ郵箱地圖標誌，以及由全台每一座ｉ郵箱位置點出的台灣地圖" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="台灣ｉ郵箱地圖" />
-    <meta name="twitter:description" content="在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，依距離列出附近據點，離線也能瀏覽。" />
+    <meta name="twitter:title" content="ｉ郵箱地圖｜全台 i郵箱位置、地址與即時空格查詢" />
+    <meta name="twitter:description" content="查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。" />
     <meta name="twitter:image" content="https://ibox.yukai.dev/og-image.png" />
-    <title>台灣ｉ郵箱地圖 | iBox Locations Taiwan</title>
+    <title>ｉ郵箱地圖｜全台 i郵箱位置、地址與即時空格查詢</title>
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="AI 網站指南" />
+    <!-- No SearchAction: the app reads no ?q= parameter (only ?box= and ?lang=) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://ibox.yukai.dev/#website",
+        "name": "ｉ郵箱地圖",
+        "alternateName": ["i郵箱地圖", "iBox Map Taiwan"],
+        "url": "https://ibox.yukai.dev/",
+        "description": "查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。",
+        "inLanguage": "zh-TW"
+      }
+    </script>
     <script>
       // Same rule as src/utils/theme.ts, before first paint: `theme` is an explicit choice, else
       // the system theme. A legacy `darkMode` value counts only where it disagrees with the system.
@@ -56,6 +70,37 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- The static county pages (scripts/prerender.ts; slugs in scripts/seo/slugs.ts, tested) -->
+    <noscript>
+      <h1>ｉ郵箱地圖</h1>
+      <p>全台中華郵政 i郵箱的位置、地址、箱格尺寸與即時空格。互動地圖需要 JavaScript；也可以依縣市瀏覽每座 i郵箱的地址與現場位置：</p>
+      <nav aria-label="各縣市 i郵箱">
+        <ul>
+          <li><a href="/taipei/">臺北市 i郵箱</a></li>
+          <li><a href="/new-taipei/">新北市 i郵箱</a></li>
+          <li><a href="/keelung/">基隆市 i郵箱</a></li>
+          <li><a href="/taoyuan/">桃園市 i郵箱</a></li>
+          <li><a href="/hsinchu-city/">新竹市 i郵箱</a></li>
+          <li><a href="/hsinchu-county/">新竹縣 i郵箱</a></li>
+          <li><a href="/miaoli/">苗栗縣 i郵箱</a></li>
+          <li><a href="/taichung/">臺中市 i郵箱</a></li>
+          <li><a href="/changhua/">彰化縣 i郵箱</a></li>
+          <li><a href="/nantou/">南投縣 i郵箱</a></li>
+          <li><a href="/yunlin/">雲林縣 i郵箱</a></li>
+          <li><a href="/chiayi-city/">嘉義市 i郵箱</a></li>
+          <li><a href="/chiayi-county/">嘉義縣 i郵箱</a></li>
+          <li><a href="/tainan/">臺南市 i郵箱</a></li>
+          <li><a href="/kaohsiung/">高雄市 i郵箱</a></li>
+          <li><a href="/pingtung/">屏東縣 i郵箱</a></li>
+          <li><a href="/yilan/">宜蘭縣 i郵箱</a></li>
+          <li><a href="/hualien/">花蓮縣 i郵箱</a></li>
+          <li><a href="/taitung/">臺東縣 i郵箱</a></li>
+          <li><a href="/penghu/">澎湖縣 i郵箱</a></li>
+          <li><a href="/kinmen/">金門縣 i郵箱</a></li>
+          <li><a href="/lienchiang/">連江縣 i郵箱</a></li>
+        </ul>
+      </nav>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
