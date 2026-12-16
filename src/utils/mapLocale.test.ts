@@ -12,18 +12,34 @@ import { mapLibreLocale } from './mapLocale';
 
 const all = { 'zh-TW': zhTW, en, id, vi, th, fil, ja, ko };
 
-test('covers the strings of the controls the map shows', () => {
-  const keys = Object.keys(mapLibreLocale(en.map));
-  for (const key of ['Map.Title', 'NavigationControl.ZoomIn', 'NavigationControl.ZoomOut', 'AttributionControl.ToggleAttribution']) {
-    expect(keys).toContain(key);
-  }
+/**
+ * Every string MapLibre's built-in controls read, for the controls this app shows or may show:
+ * NavigationControl (zoom in/out, compass), GeolocateControl, AttributionControl, and the canvas.
+ * FullscreenControl, ScaleControl, TerrainControl and GlobeControl aren't used.
+ */
+const CONTROL_KEYS = [
+  'Map.Title',
+  'NavigationControl.ZoomIn',
+  'NavigationControl.ZoomOut',
+  'NavigationControl.ResetBearing',
+  'GeolocateControl.FindMyLocation',
+  'GeolocateControl.LocationNotAvailable',
+  'AttributionControl.ToggleAttribution',
+  'AttributionControl.MapFeedback',
+];
+
+test('covers every built-in control string the map uses', () => {
+  expect(Object.keys(mapLibreLocale(en.map)).sort()).toEqual([...CONTROL_KEYS].sort());
 });
 
-test('every locale fills every string, and only English reads like MapLibre’s defaults', () => {
+test('every locale fills every string, and none but English is left in English', () => {
   expect(Object.keys(all).sort()).toEqual([...SUPPORTED_LOCALES].sort());
+  const english = mapLibreLocale(en.map);
   for (const [locale, messages] of Object.entries(all)) {
     const table = mapLibreLocale(messages.map);
-    for (const value of Object.values(table)) expect(value.trim().length).toBeGreaterThan(0);
-    if (locale !== 'en') expect(table['NavigationControl.ZoomIn']).not.toBe('Zoom in');
+    for (const key of CONTROL_KEYS) {
+      expect(table[key]?.trim().length ?? 0).toBeGreaterThan(0);
+      if (locale !== 'en') expect([locale, key, table[key]]).not.toEqual([locale, key, english[key]]);
+    }
   }
 });

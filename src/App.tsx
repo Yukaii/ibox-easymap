@@ -566,13 +566,16 @@ export function App() {
       <AboutDialog ref={aboutRef} />
 
       {/* Notices: under the top bar, clear of the menu and the map's (i) on phones, beside the panel
-          on desktop. Prompts wait while the sheet is at full (it covers everything); toasts don't. */}
+          on desktop. At full the sheet covers everything: prompts wait, and toasts move to the
+          bottom edge rather than land on the search field or the box header. */}
       <div
         className="pointer-events-none absolute z-40 flex flex-col items-center gap-2"
         style={
           desktop
             ? { top: 'calc(var(--safe-top) + 0.75rem)', left: PANEL_WIDTH + 12, right: 'calc(4rem + var(--safe-right))' }
-            : { top: 'calc(var(--safe-top) + 4rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(2.75rem + var(--safe-right))' }
+            : snap === 'full'
+              ? { bottom: 'calc(var(--safe-bottom) + 1.5rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(0.75rem + var(--safe-right))' }
+              : { top: 'calc(var(--safe-top) + 4rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(2.75rem + var(--safe-right))' }
         }
       >
         <Toast message={toast} />

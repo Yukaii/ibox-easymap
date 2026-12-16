@@ -122,7 +122,7 @@ export const vi: Messages = {
     installTitle: 'Thêm vào màn hình chính',
     installSubtitle: 'Xem vị trí i-Box cả khi ngoại tuyến',
     installing: 'Đang cài đặt…',
-    install: 'Cài đặt ngay',
+    install: 'Cài đặt',
   },
 
   sizeNeed: {

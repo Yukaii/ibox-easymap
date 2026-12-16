@@ -134,7 +134,7 @@ const source = {
     installTitle: '安裝到主畫面',
     installSubtitle: '離線也能瀏覽ｉ郵箱據點',
     installing: '安裝中...',
-    install: '立即安裝',
+    install: '安裝',
   },
 
   /** "I need a ___ locker" chips; the sizes themselves are `sizes` above */

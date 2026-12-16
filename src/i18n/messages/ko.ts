@@ -122,7 +122,7 @@ export const ko: Messages = {
     installTitle: '홈 화면에 추가',
     installSubtitle: '오프라인에서도 i-Box 위치 확인',
     installing: '설치 중…',
-    install: '지금 설치',
+    install: '설치',
   },
 
   sizeNeed: {

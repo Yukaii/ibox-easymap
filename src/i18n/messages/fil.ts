@@ -122,7 +122,7 @@ export const fil: Messages = {
     installTitle: 'Idagdag sa Home Screen',
     installSubtitle: 'Makita ang mga i-Box kahit offline',
     installing: 'Ini-install…',
-    install: 'I-install ngayon',
+    install: 'I-install',
   },
 
   sizeNeed: {

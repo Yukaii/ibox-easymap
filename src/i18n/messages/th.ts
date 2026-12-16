@@ -122,7 +122,7 @@ export const th: Messages = {
     installTitle: 'เพิ่มไปยังหน้าจอหลัก',
     installSubtitle: 'ดูตำแหน่ง i-Box ได้แม้ออฟไลน์',
     installing: 'กำลังติดตั้ง…',
-    install: 'ติดตั้งเลย',
+    install: 'ติดตั้ง',
   },
 
   sizeNeed: {

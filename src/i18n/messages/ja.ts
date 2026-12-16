@@ -122,7 +122,7 @@ export const ja: Messages = {
     installTitle: 'ホーム画面に追加',
     installSubtitle: 'オフラインでも iBox の場所を確認',
     installing: 'インストール中…',
-    install: '今すぐインストール',
+    install: 'インストール',
   },
 
   sizeNeed: {

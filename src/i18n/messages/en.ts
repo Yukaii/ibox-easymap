@@ -123,7 +123,7 @@ export const en: Messages = {
     installTitle: 'Add to Home Screen',
     installSubtitle: 'Browse i-Box locations even offline',
     installing: 'Installing…',
-    install: 'Install now',
+    install: 'Install',
   },
 
   sizeNeed: {

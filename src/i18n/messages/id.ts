@@ -122,7 +122,7 @@ export const id: Messages = {
     installTitle: 'Tambahkan ke Layar Utama',
     installSubtitle: 'Lihat lokasi i-Box meski offline',
     installing: 'Memasang…',
-    install: 'Pasang sekarang',
+    install: 'Pasang',
   },
 
   sizeNeed: {
