@@ -44,6 +44,7 @@ export function ReloadPrompt() {
       <div className="flex gap-2">
         {needRefresh && (
           <button
+            type="button"
             onClick={handleUpdate}
             className="flex-1 rounded-md border border-black bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:border-white dark:bg-white dark:text-black dark:hover:bg-neutral-200"
           >
@@ -51,6 +52,7 @@ export function ReloadPrompt() {
           </button>
         )}
         <button
+          type="button"
           onClick={close}
           className="flex-1 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:border-black hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:border-white dark:hover:bg-neutral-800"
         >

@@ -19,7 +19,7 @@
 
 - [Bun](https://bun.sh) - JavaScript runtime
 - [React 19](https://react.dev) - UI framework
-- [Vite](https://vitejs.dev) - Build tool
+- [Vite 8](https://vite.dev) + [React Compiler](https://react.dev/learn/react-compiler) - Build tool
 - [MapLibre GL](https://maplibre.org) - Map rendering
 - [Tailwind CSS](https://tailwindcss.com) - Styling
 - [Cloudflare Workers](https://workers.cloudflare.com) - API proxy
@@ -43,7 +43,8 @@ bun dev
 | Command | Description |
 |---------|-------------|
 | `bun dev` | 啟動開發伺服器 |
-| `bun build` | 建置生產版本 |
+| `bun run build` | 建置生產版本（需先 `bun run dump-data`） |
+| `bun run typecheck` / `lint` / `test` | 型別檢查、Biome lint、單元測試 |
 | `bun run crawl` | 爬取 i郵箱資料 |
 | `bun run update-data` | 更新據點資料 |
 | `bun run deploy:worker` | 部署 Cloudflare Worker |

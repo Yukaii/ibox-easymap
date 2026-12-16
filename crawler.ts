@@ -12,7 +12,15 @@
  * It should be fetched at runtime for real-time accuracy.
  * 
  * This crawler should be run monthly to update location data.
+ *
+ * Usage: bun run crawler.ts [output-dir]   (default: current directory)
+ * Writes <output-dir>/ibox-boxes.json and ibox-summary.json. Records with Latitude and
+ * Longitude swapped are fixed; the run fails without writing anything if a county can't be
+ * fetched, the count drops more than 20% versus the existing file, or any box is outside Taiwan.
  */
+
+import { join } from 'node:path';
+import { fixSwappedCoordinates, validateBoxes } from './scripts/boxData';
 
 interface County {
   Text: string;
@@ -79,6 +87,7 @@ const BASE_URL = 'https://ezpost.post.gov.tw/ibox/E_MAP';
  */
 async function getCountriesAndCities(): Promise<CountriesAndCitiesResponse> {
   const response = await fetch(`${BASE_URL}/GetCountriesAndCities`);
+  if (!response.ok) throw new Error(`GetCountriesAndCities: HTTP ${response.status}`);
   return await response.json();
 }
 
@@ -100,15 +109,31 @@ async function getBoxesByCounty(countyName: string): Promise<IBoxBoxRaw[]> {
       Req_Referer: '',
     }),
   });
-  
+
+  if (!response.ok) throw new Error(`filterMapData2 ${countyName}: HTTP ${response.status}`);
   return await response.json();
+}
+
+/**
+ * Retry a request a few times before giving up
+ */
+async function withRetry<T>(label: string, fn: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      console.warn(`  ⚠️  ${label} failed (attempt ${attempt}/${attempts}), retrying...`, error);
+      await delay(2000 * attempt);
+    }
+  }
 }
 
 /**
  * Strip AdmssInfo from box data (availability will be fetched at runtime)
  */
 function stripAvailability(box: IBoxBoxRaw): IBoxBoxLocation {
-  const { AdmssInfo, ...locationData } = box;
+  const { AdmssInfo: _availability, ...locationData } = box;
   return locationData;
 }
 
@@ -122,42 +147,62 @@ function delay(ms: number): Promise<void> {
 /**
  * Main crawler function
  */
-async function crawlAllBoxes(): Promise<void> {
+async function crawlAllBoxes(outDir: string): Promise<void> {
   console.log('🚀 Starting iBox box location crawler...');
   console.log('📝 Note: Only crawling location data. Availability is fetched at runtime.\n');
-  
+
+  const boxesPath = join(outDir, 'ibox-boxes.json');
+  const summaryPath = join(outDir, 'ibox-summary.json');
+  const existing = Bun.file(boxesPath);
+  const previousCount = (await existing.exists()) ? ((await existing.json()) as unknown[]).length : null;
+
   // Get all counties
   console.log('📍 Fetching counties list...');
-  const { countries } = await getCountriesAndCities();
+  const { countries } = await withRetry('counties list', getCountriesAndCities);
   console.log(`✅ Found ${countries.length} counties`);
-  
+
   const allBoxes: IBoxBoxLocation[] = [];
-  
-  // Fetch boxes for each county
+
+  // Fetch boxes for each county. A failed county fails the run: publishing a partial list
+  // would silently drop its boxes from the map.
   for (let i = 0; i < countries.length; i++) {
     const county = countries[i];
     console.log(`\n[${i + 1}/${countries.length}] Fetching boxes for ${county.Text}...`);
-    
-    try {
-      const rawBoxes = await getBoxesByCounty(county.Value);
-      const locationBoxes = rawBoxes.map(stripAvailability);
-      console.log(`  ✅ Found ${locationBoxes.length} boxes`);
-      allBoxes.push(...locationBoxes);
-      
-      // Add delay to be respectful to the server
-      await delay(500);
-    } catch (error) {
-      console.error(`  ❌ Error fetching ${county.Text}:`, error);
+
+    const rawBoxes = await withRetry(county.Text, () => getBoxesByCounty(county.Value));
+    const locationBoxes = rawBoxes.map(stripAvailability);
+    console.log(`  ✅ Found ${locationBoxes.length} boxes`);
+    allBoxes.push(...locationBoxes);
+
+    // Add delay to be respectful to the server
+    await delay(500);
+  }
+
+  // Fix records whose Latitude and Longitude are swapped at the source
+  const swappedNames: string[] = [];
+  for (let i = 0; i < allBoxes.length; i++) {
+    const { box, swapped } = fixSwappedCoordinates(allBoxes[i]);
+    if (swapped) {
+      allBoxes[i] = box;
+      swappedNames.push(`${box.ADMId} ${box.ADMName}`);
     }
   }
-  
+  if (swappedNames.length > 0) {
+    console.log(`\n🔁 Fixed swapped latitude/longitude on ${swappedNames.length} boxes:`);
+    for (const name of swappedNames) console.log(`  - ${name}`);
+  }
+
+  const errors = validateBoxes(allBoxes, previousCount);
+  if (errors.length > 0) {
+    console.error(`\n❌ Validation failed (${errors.length} problems); nothing was written:`);
+    for (const error of errors) console.error(`  - ${error}`);
+    process.exit(1);
+  }
+
   // Save to file
-  console.log(`\n💾 Saving ${allBoxes.length} box locations to file...`);
-  await Bun.write(
-    'ibox-boxes.json',
-    JSON.stringify(allBoxes, null, 2)
-  );
-  
+  console.log(`\n💾 Saving ${allBoxes.length} box locations to ${boxesPath}...`);
+  await Bun.write(boxesPath, JSON.stringify(allBoxes, null, 2));
+
   // Generate summary statistics
   const summary = {
     totalBoxes: allBoxes.length,
@@ -173,17 +218,17 @@ async function crawlAllBoxes(): Promise<void> {
     },
   };
   
-  await Bun.write(
-    'ibox-summary.json',
-    JSON.stringify(summary, null, 2)
-  );
+  await Bun.write(summaryPath, JSON.stringify(summary, null, 2));
   
   console.log('\n✅ Done!');
   console.log(`📊 Total boxes: ${allBoxes.length}`);
-  console.log(`📁 Location data saved to: ibox-boxes.json`);
-  console.log(`📁 Summary saved to: ibox-summary.json`);
+  console.log(`📁 Location data saved to: ${boxesPath}`);
+  console.log(`📁 Summary saved to: ${summaryPath}`);
   console.log('\n💡 Remember: Availability (AdmssInfo) is fetched at runtime for real-time data.');
 }
 
 // Run the crawler
-crawlAllBoxes().catch(console.error);
+crawlAllBoxes(process.argv[2] ?? '.').catch((error) => {
+  console.error('❌ Crawl failed:', error);
+  process.exit(1);
+});

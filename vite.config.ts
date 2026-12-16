@@ -1,11 +1,48 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig, type PluginOption } from 'vite';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import path from 'path';
+
+// React Compiler (stable Babel build) memoizes components and hooks at build time.
+// It needs Babel 7: babel-plugin-react-compiler 1.0 mis-parses Babel 8's AST, so @babel/core
+// stays on ^7 (@rolldown/plugin-babel ^0.3 is fine with Babel 7).
+// Functions it can't analyze are left as written (unmemoized); `COMPILER_REPORT=1 bun run build`
+// lists which ones were compiled and which were skipped, and why.
+function reactCompiler(): PluginOption[] {
+  const report = process.env.COMPILER_REPORT === '1';
+  const compiled: string[] = [];
+  const skipped: string[] = [];
+  const logger = {
+    logEvent(filename: string | null, event: { kind: string; fnName?: string | null; detail?: unknown }) {
+      const where = `${filename?.split('/src/')[1] ?? filename}:${event.fnName ?? '(anonymous)'}`;
+      if (event.kind === 'CompileSuccess') compiled.push(where);
+      else if (event.kind === 'CompileError' || event.kind === 'CompileSkip') {
+        const detail = event.detail as { reason?: string; options?: { reason?: string } } | undefined;
+        skipped.push(`${filename?.split('/src/')[1] ?? filename} — ${detail?.reason ?? detail?.options?.reason ?? event.kind}`);
+      }
+    },
+  };
+  return [
+    babel({ presets: [reactCompilerPreset(report ? ({ logger } as never) : undefined)] }),
+    {
+      name: 'react-compiler-report',
+      apply: 'build',
+      closeBundle() {
+        if (!report) return;
+        console.log(`\nReact Compiler: ${compiled.length} compiled, ${skipped.length} skipped`);
+        for (const line of compiled.sort()) console.log(`  compiled ${line}`);
+        for (const line of [...new Set(skipped)].sort()) console.log(`  skipped ${line}`);
+      },
+    },
+  ];
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    ...reactCompiler(),
+    tailwindcss(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/*.png'],
@@ -29,22 +66,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+        // The share image and docs are never needed offline
+        globIgnores: ['og-image.png', 'docs/**'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/unpkg\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'unpkg-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
           {
             urlPattern: /.*\.json$/i,
             handler: 'NetworkFirst',
@@ -67,14 +92,14 @@ export default defineConfig({
       }
     })
   ],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
   // Base path for GitHub Pages - change this if deploying to a subdirectory
   // e.g., '/ibox-easymap/' for https://username.github.io/ibox-easymap/
   base: '/',
+  // maplibre-gl v6 resolves its worker relative to its own module URL; pre-bundling moves it
+  // into node_modules/.vite/deps, where the worker file doesn't exist, so serve it as-is in dev.
+  optimizeDeps: {
+    exclude: ['maplibre-gl'],
+  },
   server: {
     port: 5173,
     proxy: {
@@ -92,7 +117,5 @@ export default defineConfig({
     outDir: 'dist',
     // Generate source maps for debugging
     sourcemap: false,
-    // Minify output
-    minify: 'esbuild',
   },
 });

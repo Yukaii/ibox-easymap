@@ -1,107 +1,78 @@
 name: Update iBox Box Data
 
+# Crawls box locations from ezpost.post.gov.tw (crawler.ts on main), commits them to the
+# orphan `data` branch when they changed, and dispatches a deploy. crawler.ts refuses to write
+# if a county fails, the count drops more than 20%, or any box is outside Taiwan.
+
 on:
   schedule:
-    # Run on the 1st day of every month at 3:00 AM UTC (11:00 AM Taipei Time)
+    # 1st of every month, 03:00 UTC (11:00 Taipei)
     - cron: '0 3 1 * *'
-  workflow_dispatch: # Allow manual trigger
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
 
 jobs:
   update-data:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
+    permissions:
+      contents: write # push to the data branch
+      actions: write # dispatch deploy.yml
     steps:
+      # Code from main at the workspace root, the data branch in ./data, so nothing from
+      # main can end up committed to the data branch.
+      - name: Checkout main
+        uses: actions/checkout@v7
+
       - name: Checkout data branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: data
+          path: data
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
-
-      - name: Fetch crawler script from main branch
-        run: |
-          git fetch origin main
-          git checkout origin/main -- crawler.ts
+          bun-version: 1.4.5
 
       - name: Run crawler
         run: |
-          echo "Fetching iBox box location data..."
-          bun run crawler.ts
-
-          # Display stats
-          RECORD_COUNT=$(jq 'length' ibox-boxes.json)
-          FILE_SIZE=$(du -h ibox-boxes.json | cut -f1)
-          echo "Fetched $RECORD_COUNT iBox box locations"
-          echo "File size: $FILE_SIZE"
-
-      - name: Check for changes and migrate old files
-        id: check_changes
-        run: |
-          # Check if old files exist in git (migration scenario)
-          OLD_FILES_IN_GIT=$(git ls-files ipost-boxes.json ipost-summary.json 2>/dev/null | wc -l)
-          
-          if [ "$OLD_FILES_IN_GIT" -gt 0 ]; then
-            echo "Migrating from old ipost-* filenames to ibox-*"
-            echo "changed=true" >> $GITHUB_OUTPUT
-            echo "migrate=true" >> $GITHUB_OUTPUT
-          elif ! git ls-files --error-unmatch ibox-boxes.json > /dev/null 2>&1; then
-            # New file doesn't exist in git yet (first run or post-migration)
-            echo "changed=true" >> $GITHUB_OUTPUT
-            echo "migrate=false" >> $GITHUB_OUTPUT
-            echo "New ibox-boxes.json file will be added"
-          elif ! git diff --quiet ibox-boxes.json 2>/dev/null; then
-            echo "changed=true" >> $GITHUB_OUTPUT
-            echo "migrate=false" >> $GITHUB_OUTPUT
-            echo "Changes detected in iBox box data"
-          else
-            echo "changed=false" >> $GITHUB_OUTPUT
-            echo "migrate=false" >> $GITHUB_OUTPUT
-            echo "No changes detected"
-          fi
+          bun run crawler.ts data
+          echo "Fetched $(jq 'length' data/ibox-boxes.json) boxes ($(du -h data/ibox-boxes.json | cut -f1))"
 
       - name: Commit and push if changed
-        if: steps.check_changes.outputs.changed == 'true'
+        id: push
+        working-directory: data
         run: |
+          if git diff --quiet -- ibox-boxes.json; then
+            echo "Box data unchanged; nothing to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           RECORD_COUNT=$(jq 'length' ibox-boxes.json)
           LAST_UPDATED=$(jq -r '.lastUpdated' ibox-summary.json)
 
-          # Clean up checked out files from main
-          rm -f crawler.ts
-
-          # Remove old filenames if they exist (migration)
-          if [ -f ipost-boxes.json ]; then
-            git rm -f ipost-boxes.json ipost-summary.json 2>/dev/null || true
-          fi
-
           git add ibox-boxes.json ibox-summary.json
+          git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
+            -m "- iBox box locations: $RECORD_COUNT boxes" \
+            -m "- Last updated: $LAST_UPDATED" \
+            -m "Automated update via GitHub Actions"
+          git push origin HEAD:data
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
-          if [ "${{ steps.check_changes.outputs.migrate }}" == "true" ]; then
-            git commit -m "Migrate data files: ipost-* -> ibox-*" \
-              -m "" \
-              -m "- Renamed ipost-boxes.json to ibox-boxes.json" \
-              -m "- Renamed ipost-summary.json to ibox-summary.json" \
-              -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
-              -m "- Last updated: $LAST_UPDATED" \
-              -m "" \
-              -m "🤖 Automated update via GitHub Actions"
-          else
-            git commit -m "Monthly data update: $(date +'%Y-%m-%d')" \
-              -m "" \
-              -m "- Updated iBox box locations: $RECORD_COUNT boxes" \
-              -m "- Last updated: $LAST_UPDATED" \
-              -m "" \
-              -m "🤖 Automated update via GitHub Actions"
-          fi
-
-          git push origin data
-
-      - name: No changes detected
-        if: steps.check_changes.outputs.changed == 'false'
-        run: |
-          echo "Data is already up to date. No commit needed."
+      # Pushes made with GITHUB_TOKEN don't trigger other workflows, so start the deploy explicitly.
+      - name: Deploy the new data
+        if: steps.push.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
