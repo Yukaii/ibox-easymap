@@ -31,8 +31,9 @@ interface ReloadPromptProps {
 }
 
 /**
- * Registers the service worker. A waiting update shows as one compact row under the top bar, only
- * after the first interaction (so it never interrupts the first load). Dismissed, the update is
+ * Registers the service worker. A waiting update shows as one compact row under the top bar, and
+ * "ready offline" as a toast, both only after the first interaction (so they never interrupt the
+ * first load). Dismissed, the update is
  * applied the next time the app goes to the background, where the reload is invisible.
  */
 export function ReloadPrompt({ hidden, onOfflineReady }: ReloadPromptProps) {
@@ -56,14 +57,16 @@ export function ReloadPrompt({ hidden, onOfflineReady }: ReloadPromptProps) {
     },
   });
 
+  // Like the update row, "ready offline" waits for the first interaction: on a first visit the
+  // precache finishes a few seconds in, and a toast then would be the page's largest paint (LCP)
   useEffect(() => {
-    if (!offlineReady) return;
+    if (!offlineReady || !hasInteracted) return;
     onOfflineReady(t.pwa.offlineReady);
     setOfflineReady(false);
-  }, [offlineReady, onOfflineReady, setOfflineReady, t]);
+  }, [offlineReady, hasInteracted, onOfflineReady, setOfflineReady, t]);
 
   useEffect(() => {
-    if (!needRefresh || hasInteracted) return;
+    if ((!needRefresh && !offlineReady) || hasInteracted) return;
     const markInteracted = () => setHasInteracted(true);
     window.addEventListener('pointerdown', markInteracted, { once: true, passive: true });
     window.addEventListener('keydown', markInteracted, { once: true, passive: true });
@@ -71,7 +74,7 @@ export function ReloadPrompt({ hidden, onOfflineReady }: ReloadPromptProps) {
       window.removeEventListener('pointerdown', markInteracted);
       window.removeEventListener('keydown', markInteracted);
     };
-  }, [needRefresh, hasInteracted]);
+  }, [needRefresh, offlineReady, hasInteracted]);
 
   useEffect(() => {
     if (!updateWaiting) return;

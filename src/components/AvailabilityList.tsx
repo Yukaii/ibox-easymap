@@ -39,8 +39,10 @@ export function AvailabilityList({ state, onRefresh, need }: AvailabilityListPro
 
   return (
     <section aria-labelledby="availability-title" aria-busy={loading} className="px-4 pt-3 pb-4">
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
+      {/* Very narrow (200% zoom): the count and refresh wrap under the title rather than squeeze it
+          to a syllable per line */}
+      <div className="flex flex-wrap items-center gap-x-2">
+        <div className="min-w-[8em] flex-1">
           <h3 id="availability-title" className="m-0 text-[15px] font-semibold text-fg">
             {t.availability.title}
           </h3>
@@ -55,7 +57,7 @@ export function AvailabilityList({ state, onRefresh, need }: AvailabilityListPro
           </p>
         </div>
         {summary && summary.total > 0 && (
-          <span className={`text-sm font-semibold tabular-nums ${TEXT[fillLevel(summary.free, summary.total)]}`}>
+          <span className={`ml-auto text-sm font-semibold whitespace-nowrap tabular-nums ${TEXT[fillLevel(summary.free, summary.total)]}`}>
             {t.availability.summary(summary.free, summary.total)}
           </span>
         )}
@@ -105,7 +107,9 @@ export function AvailabilityList({ state, onRefresh, need }: AvailabilityListPro
       {sizes && sizes.length === 0 && <p className="m-0 mt-3 text-sm text-fg-muted">{t.availability.empty}</p>}
 
       {sizes && sizes.length > 0 && (
-        <ul className={`m-0 mt-1 list-none p-0 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+        // A container: below 17rem (200% zoom on a phone) the bar steps aside so the size text fits;
+        // the numbers carry the same information
+        <ul className={`@container m-0 mt-1 list-none p-0 transition-opacity ${loading ? 'opacity-60' : ''}`}>
           {sizes.map((size) => {
             const fill = fillLevel(size.FreeCount, size.TotalCount);
             const label = sizeName(size, t.sizes) ?? t.availability.unnamedSize;
@@ -114,7 +118,7 @@ export function AvailabilityList({ state, onRefresh, need }: AvailabilityListPro
             return (
               <li
                 key={sizeKey(size)}
-                className={`grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 border-b border-line py-2 last:border-b-0 ${matches ? '-mx-2 rounded-lg border-transparent bg-brand/10 px-2' : ''}`}
+                className={`grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center @[17rem]:grid-cols-[minmax(0,1fr)_4.5rem_auto] gap-x-3 border-b border-line py-2 last:border-b-0 ${matches ? '-mx-2 rounded-lg border-transparent bg-brand/10 px-2' : ''}`}
                 aria-label={`${t.availability.sizeRow(label, size.FreeCount, size.TotalCount)}${matches ? ` (${t.sizeNeed.matches})` : ''}`}
               >
                 <span className="min-w-0" aria-hidden="true">
@@ -126,7 +130,7 @@ export function AvailabilityList({ state, onRefresh, need }: AvailabilityListPro
                   </span>
                   <span className="block text-xs text-fg-muted tabular-nums">{formatSizeCm(size)} cm</span>
                 </span>
-                <span className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                <span className="hidden h-2 overflow-hidden rounded-full bg-surface @[17rem]:block" aria-hidden="true">
                   <span className={`block h-full rounded-full ${BAR[fill]}`} style={{ width: `${percent}%` }} />
                 </span>
                 <span className="min-w-16 text-right tabular-nums" aria-hidden="true">

@@ -1,5 +1,6 @@
 import type { BoxSize, IBoxBoxLocation } from './types';
 import type { AvailabilityRequest } from './utils/availabilityPlan';
+import { expandBox, type StoredBox } from './utils/box';
 
 // Use proxy in development, configurable URL for production
 // Set VITE_API_BASE_URL in GitHub secrets/variables for production deployment
@@ -12,11 +13,28 @@ interface FilterMapResponse {
   [key: string]: unknown;
 }
 
-/** Fetch the static box locations dumped from the data branch (`public/ibox-boxes.json`). */
+declare global {
+  interface Window {
+    /** The box data's download, started by index.html's inline script; taken once */
+    __iboxBoxes?: Promise<Response | null>;
+  }
+}
+
+function takeEarlyBoxes(): Promise<Response | null> {
+  const early = window.__iboxBoxes ?? Promise.resolve(null);
+  window.__iboxBoxes = undefined;
+  return early;
+}
+
+/**
+ * Fetch the static box locations dumped from the data branch (`public/ibox-boxes.json`): the
+ * download index.html already started the first time, a new one on a retry.
+ */
 export async function fetchBoxLocations(): Promise<IBoxBoxLocation[]> {
-  const response = await fetch('/ibox-boxes.json');
+  const response = (await takeEarlyBoxes()) ?? (await fetch('/ibox-boxes.json'));
   if (!response.ok) throw new Error(`Failed to load box locations: HTTP ${response.status}`);
-  return response.json();
+  const boxes = (await response.json()) as StoredBox[];
+  return boxes.map(expandBox);
 }
 
 /** `lastUpdated` (ISO 8601) from `ibox-summary.json`, copied next to the boxes by dump-data. Optional. */

@@ -9,13 +9,13 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { BoxTranslations } from '../../src/i18n/boxTranslations';
-import type { IBoxBoxLocation } from '../../src/types';
+import { expandBox, type StoredBox } from '../../src/utils/box';
 import { loadPostTables } from '../i18n/postTables';
 import { buildNameDictionary, translateBoxAddress, translateBoxLocation, translateBoxName } from '../i18n/translateBox';
 
 const [input = 'public/ibox-boxes.json', output = 'public/i18n/boxes.en.json'] = process.argv.slice(2);
 
-const boxes = (await Bun.file(input).json()) as IBoxBoxLocation[];
+const boxes = ((await Bun.file(input).json()) as StoredBox[]).map(expandBox);
 const tables = await loadPostTables();
 const dictionary = buildNameDictionary(tables);
 

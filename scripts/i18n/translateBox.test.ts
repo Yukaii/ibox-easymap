@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { IBoxBoxLocation } from '../../src/types';
+import { expandBox, type StoredBox } from '../../src/utils/box';
 import { loadPostTables } from './postTables';
 import { buildNameDictionary, translateBoxAddress, translateBoxLocation, translateBoxName } from './translateBox';
 
@@ -107,7 +108,7 @@ describe('addresses', () => {
 // Coverage over the published data, when `bun run dump-data` has put it in public/ (CI runs the
 // tests before dumping, so this is skipped there; the dump step prints the same numbers).
 const boxesFile = Bun.file(new URL('../../public/ibox-boxes.json', import.meta.url));
-const boxes = (await boxesFile.exists()) ? ((await boxesFile.json()) as IBoxBoxLocation[]) : null;
+const boxes = (await boxesFile.exists()) ? ((await boxesFile.json()) as StoredBox[]).map(expandBox) : null;
 
 test.skipIf(!boxes)('coverage over the real data', () => {
   const all = boxes!;

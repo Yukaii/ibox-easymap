@@ -22,7 +22,7 @@ interface BoxDetailHeaderProps {
 }
 
 const secondaryButton =
-  'flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none';
+  'flex h-11 min-w-11 grow cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none';
 
 /**
  * The open box's name, where it is, and what to do next. Sits in the sheet's header so the
@@ -76,32 +76,37 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
         </button>
       </div>
 
-      {/* A container: on narrow rows the official link shrinks to its icon rather than run off the edge */}
-      <div className="@container mt-3 flex gap-2 px-2">
+      {/* A container: on narrow rows the official link shrinks to its icon. When even that doesn't fit
+          (Apple Maps on a 320–375 px iPhone, 200% zoom), the secondary buttons wrap onto a line of
+          their own and share it, rather than run off the edge: Directions takes nearly all the spare
+          room, the group only what's left (none on one line, the whole line once wrapped). */}
+      <div className="@container mt-3 flex flex-wrap gap-2 px-2">
         {position && (
           <a
             href={googleDirectionsUrl(position)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-strong px-4 text-[15px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+            className="flex h-11 shrink-0 grow-[999] items-center justify-center gap-2 rounded-xl bg-brand-strong px-4 text-[15px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
           >
             <Navigation className="h-4 w-4" aria-hidden="true" />
             {t.detail.navigate}
           </a>
         )}
-        {position && apple && (
-          <a href={appleDirectionsUrl(position, box.ADMName)} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-            {t.detail.appleMaps}
+        <div className="flex grow flex-wrap gap-2">
+          {position && apple && (
+            <a href={appleDirectionsUrl(position, box.ADMName)} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+              {t.detail.appleMaps}
+            </a>
+          )}
+          <button type="button" onClick={onShare} className={secondaryButton}>
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            <span className={apple ? 'sr-only' : ''}>{t.detail.share}</span>
+          </button>
+          <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" title={t.detail.official} className={secondaryButton}>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span className={apple ? 'sr-only' : 'sr-only @[23rem]:not-sr-only'}>{t.detail.official}</span>
           </a>
-        )}
-        <button type="button" onClick={onShare} className={secondaryButton}>
-          <Share2 className="h-4 w-4" aria-hidden="true" />
-          <span className={apple ? 'sr-only' : ''}>{t.detail.share}</span>
-        </button>
-        <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" title={t.detail.official} className={secondaryButton}>
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          <span className={apple ? 'sr-only' : 'sr-only @[23rem]:not-sr-only'}>{t.detail.official}</span>
-        </a>
+        </div>
       </div>
     </div>
   );

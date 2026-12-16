@@ -37,7 +37,7 @@ export function AvailabilityBadge({ state, need }: { state: RowAvailability; nee
   return (
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums ${dim} ${
-        free > 0 ? 'bg-brand/15 text-brand-strong dark:text-brand' : 'bg-red-500/10 text-red-700 dark:text-red-400'
+        free > 0 ? 'bg-brand/15 text-brand-ink dark:text-brand' : 'bg-red-500/10 text-red-700 dark:text-red-400'
       }`}
     >
       <span aria-hidden="true">{free > 0 ? t.sizeNeed.freeCount(free) : t.sizeNeed.full}</span>
