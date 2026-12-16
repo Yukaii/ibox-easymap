@@ -232,11 +232,12 @@ export function translateLocation(raw: string, tables: PostTables, options: Tran
   text = body;
 
   // Junctions: 中山路與民權路口 / 中山路、民權路交叉口 / 鄭州路及環河北路1段交口 / 愛國東路及金山南路轉角處
-  const junction = text.match(/^(.+?)(?:與|和|及|、|\/)(.+?)(?:交叉口|交口|路口|口|轉角處|轉角)$/);
+  const junction = text.match(/^(.+?)(?:與|和|及|、|\/)(.+?)(?:交叉口|交口|口|轉角處|轉角)$/);
   if (junction) {
     const a = parseAddress(junction[1]!, tables);
     // 公正街路口: the 路 belongs to 路口, not the road name
-    const b = parseAddress(junction[2]!, tables) ?? (junction[2]!.endsWith('路') ? parseAddress(junction[2]!.slice(0, -1), tables) : null);
+    const whole = parseAddress(junction[2]!, tables);
+    const b = whole && !whole.rest ? whole : junction[2]!.endsWith('路') ? parseAddress(junction[2]!.slice(0, -1), tables) : whole;
     if (a && b && !a.rest && !b.rest) {
       const corner = /轉角/.test(text) ? 'Corner of' : 'Junction of';
       return { en: withNote(`${corner} ${englishAddress(a, tables)} & ${englishAddress(b, tables)}`, note, options) };

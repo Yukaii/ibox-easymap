@@ -507,9 +507,12 @@ function locationPhrase(raw: string | null | undefined, dictionary: NameDictiona
     near = true;
     text = text.replace(/^(?:近|鄰近|靠近)/, '');
   }
-  const english = phraseEnglish(text, dictionary)?.text ?? addressEnglish(text, dictionary.tables) ?? nearEnglish(text, dictionary);
+  const phrase = phraseEnglish(text, dictionary);
+  // 近2號出口 → "near Exit 2"; but 近2號出口廁所前 is ambiguous (in front of which?): Chinese
+  if (near && phrase && !phrase.bare) return null;
+  const english = phrase?.text ?? addressEnglish(text, dictionary.tables) ?? (near ? null : nearEnglish(text, dictionary));
   if (!english) return null;
-  let result = near ? `near ${english}` : english;
+  let result = near ? `near ${phrase?.article ? `the ${english}` : english}` : english;
   if (note) {
     const inner = translateNote(note, dictionary);
     if (!inner) return null;
@@ -619,7 +622,7 @@ function phraseEnglish(text: string, dictionary: NameDictionary): Phrase | null 
 const NOTES: Record<string, string> = {
   社區專用: 'residents only', 社區住戶專用: 'residents only', 住戶專用: 'residents only', 內部專用: 'internal use only', 校方專用: 'school use only',
   校內專用: 'school use only', 園區使用: 'park tenants only', 園區公司專用: 'park tenants only', 限郵政員工使用: 'postal staff only', 員工專用: 'staff only',
-  限員工使用: 'staff only', 全: 'whole lane',
+  限員工使用: 'staff only', 全: 'whole lane', 前站: 'front station', 後站: 'rear station',
 };
 
 export function translateNote(text: string, dictionary: NameDictionary): string | null {
