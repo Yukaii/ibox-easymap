@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection, Point, Polygon } from 'geojson';
 import { type GeoJSONSource, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import MapLibre, {
   AttributionControl,
   Layer,
@@ -11,8 +11,9 @@ import MapLibre, {
   type PaddingOptions,
   Source,
 } from 'react-map-gl/maplibre';
-import { strings } from '../strings';
+import { useI18n } from '../i18n';
 import { type Bounds, distanceMeters, type LngLat } from '../utils/geo';
+import { localizeMapLabels } from '../utils/mapLabels';
 import { circlePolygon, mapStyleUrl, TAIWAN_VIEW } from '../utils/mapView';
 
 // maplibre-gl v6 no longer inlines its worker; it must be bundled and registered explicitly.
@@ -69,7 +70,23 @@ export function MapView({
   onSelectGroup,
   onViewChange,
 }: MapViewProps) {
+  const { locale, t } = useI18n();
   const mapRef = useRef<MapRef>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // Base-map labels follow the language. Runs on every styledata (the dark/light switch replaces
+  // the style and its labels); localizeMapLabels is idempotent, so its own changes end the loop.
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!loaded || !map) return;
+    const localize = () => localizeMapLabels(map, locale);
+    localize();
+    map.on('styledata', localize);
+    return () => {
+      map.off('styledata', localize);
+    };
+  }, [loaded, locale]);
+
   const [cursor, setCursor] = useState('auto');
 
   useImperativeHandle(ref, () => ({
@@ -149,7 +166,7 @@ export function MapView({
   const stroke = dark ? '#000000' : '#ffffff';
 
   return (
-    <section className="absolute inset-0" aria-label={strings.map.label}>
+    <section className="absolute inset-0" aria-label={t.map.label}>
       <MapLibre
         ref={mapRef}
         initialViewState={
@@ -168,6 +185,7 @@ export function MapView({
           // Compact attribution starts open; keep it to its (i) button until asked
           event.target.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
           reportView();
+          setLoaded(true);
         }}
         onMoveEnd={reportView}
         attributionControl={false}

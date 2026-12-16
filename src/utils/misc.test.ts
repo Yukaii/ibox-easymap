@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { shortName } from './box';
 import type { LngLat } from './geo';
-import { appleDirectionsUrl, boxShareUrl, googleDirectionsUrl, isApplePlatform, takeBoxParam } from './links';
+import { appleDirectionsUrl, boxShareUrl, googleDirectionsUrl, isApplePlatform, takeLinkParams } from './links';
 import { readSelectedBox, writeSelectedBox } from './selection';
 import { releaseVelocity, rubberBand, settleSnap } from './sheet';
 import { migrateLegacyDarkMode, readThemePreference, resolveDark, writeThemePreference } from './theme';
@@ -33,16 +33,19 @@ describe('links', () => {
     expect(isApplePlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe(true);
     expect(isApplePlatform('Mozilla/5.0 (Linux; Android 15; Pixel 9)')).toBe(false);
   });
-  test('boxShareUrl keeps only ?box=', () => {
+  test('boxShareUrl keeps only ?box=, plus ?lang= when the sharer chose one', () => {
     expect(boxShareUrl('https://ibox.yukai.dev/?utm_source=x#map', '210')).toBe('https://ibox.yukai.dev/?box=210');
+    expect(boxShareUrl('https://ibox.yukai.dev/?lang=ja', '210', null)).toBe('https://ibox.yukai.dev/?box=210');
+    expect(boxShareUrl('https://ibox.yukai.dev/', '210', 'en')).toBe('https://ibox.yukai.dev/?box=210&lang=en');
   });
-  test('takeBoxParam reads the id and strips it, keeping other parameters', () => {
-    expect(takeBoxParam('https://ibox.yukai.dev/?box=210&utm_source=x')).toEqual({
+  test('takeLinkParams reads the id and language and strips them, keeping other parameters', () => {
+    expect(takeLinkParams('https://ibox.yukai.dev/?box=210&lang=ko&utm_source=x')).toEqual({
       boxId: '210',
+      lang: 'ko',
       cleanUrl: 'https://ibox.yukai.dev/?utm_source=x',
     });
-    expect(takeBoxParam('https://ibox.yukai.dev/?box=').boxId).toBeNull();
-    expect(takeBoxParam('https://ibox.yukai.dev/').boxId).toBeNull();
+    expect(takeLinkParams('https://ibox.yukai.dev/?box=').boxId).toBeNull();
+    expect(takeLinkParams('https://ibox.yukai.dev/')).toEqual({ boxId: null, lang: null, cleanUrl: 'https://ibox.yukai.dev/' });
   });
 });
 

@@ -23,20 +23,28 @@ export function isApplePlatform(userAgent: string): boolean {
 }
 
 export const BOX_PARAM = 'box';
+export const LANG_PARAM = 'lang';
 
-/** A link that opens the app on this box: the only state that ever goes into a URL. */
-export function boxShareUrl(appUrl: string, admId: string): string {
+/**
+ * A link that opens the app on this box: the only state that ever goes into a URL. `lang` is added
+ * only when the sharer chose a language themselves, so the recipient sees what was shared;
+ * otherwise their own setting or browser language applies.
+ */
+export function boxShareUrl(appUrl: string, admId: string, lang?: string | null): string {
   const url = new URL(appUrl);
   url.search = '';
   url.hash = '';
   url.searchParams.set(BOX_PARAM, admId);
+  if (lang) url.searchParams.set(LANG_PARAM, lang);
   return url.toString();
 }
 
-/** Reads `?box=` from an incoming link; returns the id and the URL without it. */
-export function takeBoxParam(href: string): { boxId: string | null; cleanUrl: string } {
+/** Reads `?box=` and `?lang=` from an incoming link; returns them and the URL without them. */
+export function takeLinkParams(href: string): { boxId: string | null; lang: string | null; cleanUrl: string } {
   const url = new URL(href);
   const boxId = url.searchParams.get(BOX_PARAM)?.trim() || null;
+  const lang = url.searchParams.get(LANG_PARAM)?.trim() || null;
   url.searchParams.delete(BOX_PARAM);
-  return { boxId, cleanUrl: url.toString() };
+  url.searchParams.delete(LANG_PARAM);
+  return { boxId, lang, cleanUrl: url.toString() };
 }

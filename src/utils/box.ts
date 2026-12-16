@@ -13,8 +13,8 @@ export function positionOf(box: IBoxBoxLocation): LngLat | null {
   return position;
 }
 
-/** Every name ends in ｉ郵箱; lists drop it ("臺北永春郵局ｉ郵箱" → "臺北永春郵局"). */
+/** Every name ends in ｉ郵箱 (English: i-Box); lists drop it ("臺北永春郵局ｉ郵箱" → "臺北永春郵局"). */
 export function shortName(name: string): string {
-  const short = name.replace(/\s*[ｉi]郵箱$/u, '').trim();
+  const short = name.replace(/\s*(?:[ｉi]郵箱|i-Box)$/u, '').trim();
   return short.length > 0 ? short : name;
 }

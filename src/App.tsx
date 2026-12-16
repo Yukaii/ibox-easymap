@@ -18,13 +18,15 @@ import { useIosPwaBlurWorkaround } from './hooks/useIosPwaBlurWorkaround';
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { useTheme } from './hooks/useTheme';
 import { useVisibleViewportHeight } from './hooks/useVisibleViewportHeight';
+import { explicitLocale, useI18n } from './i18n';
+import { useBoxText } from './i18n/useBoxText';
+import { incomingLink } from './lib/incomingLink';
 import { Logo } from './Logo';
-import { strings } from './strings';
 import type { IBoxBoxLocation } from './types';
 import { positionOf } from './utils/box';
 import { boundsOf, contains, type LngLat, nearestFirst } from './utils/geo';
-import { boxShareUrl, takeBoxParam } from './utils/links';
-import { type Area, areaLabel, inArea, searchBoxes, suggestAreas } from './utils/search';
+import { boxShareUrl } from './utils/links';
+import { type Area, inArea, searchBoxes, suggestAreas } from './utils/search';
 import { readSelectedBox, writeSelectedBox } from './utils/selection';
 import { shareOrCopy } from './utils/share';
 
@@ -40,13 +42,12 @@ const TOP_BAR = 64;
 const BOX_SUGGESTIONS = 6;
 
 /**
- * A shared link's `?box=` is read once, before anything renders, and removed from the address;
- * after that the open box lives in sessionStorage only.
+ * A shared link's `?box=` is read once, before anything renders, and removed from the address
+ * (see lib/incomingLink.ts); after that the open box lives in sessionStorage only.
  */
 const INITIAL_BOX = (() => {
-  const { boxId, cleanUrl } = takeBoxParam(window.location.href);
+  const { boxId } = incomingLink();
   if (!boxId) return readSelectedBox();
-  window.history.replaceState(window.history.state, '', cleanUrl);
   writeSelectedBox(boxId);
   return boxId;
 })();
@@ -61,6 +62,8 @@ export function App() {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const { state: data, retry } = useBoxes();
   const geo = useGeolocation();
+  const { t, boxTranslations } = useI18n();
+  const text = useBoxText();
 
   const mapRef = useRef<MapViewHandle>(null);
   const aboutRef = useRef<HTMLDialogElement>(null);
@@ -202,7 +205,7 @@ export function App() {
         scope.kind === 'area'
           ? ready.boxes.filter((box) => inArea(box, scope.area))
           : scope.kind === 'search'
-            ? searchBoxes(ready.boxes, scope.query)
+            ? searchBoxes(ready.boxes, scope.query, undefined, boxTranslations)
             : scope.ids.flatMap((id) => ready.byId.get(id) ?? []);
       rows = rank(matches, MAX_ROWS);
       total = matches.length;
@@ -211,11 +214,11 @@ export function App() {
 
   const scopeLabel =
     scope.kind === 'area'
-      ? areaLabel(scope.area)
+      ? text.area(scope.area).text
       : scope.kind === 'search'
-        ? strings.search.resultsFor(scope.query)
+        ? t.search.resultsFor(scope.query)
         : scope.kind === 'group'
-          ? strings.list.atSamePlace(scope.ids.length)
+          ? t.list.atSamePlace(scope.ids.length)
           : null;
 
   const showScope = (next: Scope, boxes: IBoxBoxLocation[]) => {
@@ -240,10 +243,10 @@ export function App() {
   let options: SearchOption[] = [];
   let allMatches: IBoxBoxLocation[] = [];
   if (suggesting && ready) {
-    allMatches = searchBoxes(ready.boxes, trimmed);
+    allMatches = searchBoxes(ready.boxes, trimmed, undefined, boxTranslations);
     const boxRows = rank(allMatches, BOX_SUGGESTIONS);
     options = [
-      ...suggestAreas(ready.boxes, trimmed).map((s): SearchOption => ({ kind: 'area', area: s.area, count: s.count })),
+      ...suggestAreas(ready.boxes, trimmed, 4, boxTranslations).map((s): SearchOption => ({ kind: 'area', area: s.area, count: s.count })),
       ...boxRows.map((row): SearchOption => ({ kind: 'box', box: row.box, meters: row.meters })),
       ...(allMatches.length > BOX_SUGGESTIONS ? [{ kind: 'all', count: allMatches.length } as const] : []),
     ];
@@ -276,8 +279,8 @@ export function App() {
 
   const share = (data: { title: string; text?: string; url: string }) => {
     shareOrCopy(data).then((result) => {
-      if (result === 'copied') showToast(strings.detail.linkCopied);
-      else if (result === 'failed') showToast(strings.detail.copyFailed);
+      if (result === 'copied') showToast(t.detail.linkCopied);
+      else if (result === 'failed') showToast(t.detail.copyFailed);
     });
   };
 
@@ -317,20 +320,22 @@ export function App() {
       meters={selectedMeters}
       headingRef={headingRef}
       onBack={closeBox}
-      onShare={() =>
+      onShare={() => {
+        // The box as the sharer sees it; the link names a language only if they chose one
+        const name = text.box(selected, 'name').text;
         share({
-          title: selected.ADMName,
-          text: strings.detail.shareText(selected.ADMName, selected.AllAddress),
-          url: boxShareUrl(window.location.href, selected.ADMId),
-        })
-      }
+          title: name,
+          text: t.detail.shareText(name, text.box(selected, 'address').text),
+          url: boxShareUrl(window.location.href, selected.ADMId, explicitLocale()),
+        });
+      }}
     />
   ) : (
     <div className={desktop ? 'pt-3' : ''}>
       {desktop && (
         <div className="flex items-center gap-2 px-4 pb-3">
           <Logo size={28} />
-          <h1 className="m-0 text-lg font-bold text-fg">{strings.appName}</h1>
+          <h1 className="m-0 text-lg font-bold text-fg">{t.appName}</h1>
         </div>
       )}
       <SearchBar
@@ -363,22 +368,22 @@ export function App() {
           {scopeLabel ? (
             <>
               <h2 className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{scopeLabel}</h2>
-              <span className="text-sm text-fg-muted tabular-nums">{strings.list.count(total)}</span>
+              <span className="text-sm text-fg-muted tabular-nums">{t.list.count(total)}</span>
               <button
                 type="button"
                 onClick={clearScope}
-                aria-label={strings.list.clearArea(scopeLabel)}
+                aria-label={t.list.clearArea(scopeLabel)}
                 className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none"
               >
                 <X className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             </>
           ) : geo.status === 'located' ? (
-            <h2 className="m-0 text-[15px] font-semibold text-fg">{strings.list.nearYou}</h2>
+            <h2 className="m-0 text-[15px] font-semibold text-fg">{t.list.nearYou}</h2>
           ) : geo.status === 'denied' || geo.status === 'unavailable' ? (
             <p className="m-0 flex items-start gap-2 text-[13px] leading-snug text-fg-muted">
               <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              {geo.status === 'denied' ? strings.locate.denied : strings.locate.unavailable}
+              {geo.status === 'denied' ? t.locate.denied : t.locate.unavailable}
             </p>
           ) : (
             <button
@@ -388,7 +393,7 @@ export function App() {
               className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-strong text-[15px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:opacity-80"
             >
               <LocateFixed className="h-[18px] w-[18px]" aria-hidden="true" />
-              {geo.status === 'locating' ? strings.locate.locating : strings.locate.cta}
+              {geo.status === 'locating' ? t.locate.locating : t.locate.cta}
             </button>
           )}
         </div>
@@ -406,13 +411,13 @@ export function App() {
   } else if (data.status === 'error') {
     body = (
       <div className="flex flex-col items-center px-6 py-8 text-center">
-        <p className="m-0 text-[15px] text-fg">{strings.list.loadError}</p>
+        <p className="m-0 text-[15px] text-fg">{t.list.loadError}</p>
         <button
           type="button"
           onClick={retry}
           className="mt-3 h-11 cursor-pointer rounded-xl bg-surface px-5 text-[15px] font-medium text-fg hover:bg-line"
         >
-          {strings.list.retry}
+          {t.list.retry}
         </button>
       </div>
     );
@@ -421,13 +426,13 @@ export function App() {
       <>
         {scope.kind === 'nearby' && geo.status !== 'located' && (
           <p className="m-0 px-5 pt-1 pb-2 text-[13px] text-fg-muted">
-            {listNote === 'tooMany' ? strings.list.tooMany : rows.length > 0 ? strings.list.nearMap : strings.locate.hint}
+            {listNote === 'tooMany' ? t.list.tooMany : rows.length > 0 ? t.list.nearMap : t.locate.hint}
           </p>
         )}
-        {listNote === 'empty' && <p className="m-0 px-5 py-6 text-center text-sm text-fg-muted">{strings.list.emptyView}</p>}
+        {listNote === 'empty' && <p className="m-0 px-5 py-6 text-center text-sm text-fg-muted">{t.list.emptyView}</p>}
         <BoxList rows={rows} onSelect={openBox} />
         {total > rows.length && rows.length > 0 && (
-          <p className="m-0 px-5 pt-1 pb-4 text-center text-xs text-fg-muted">{strings.list.truncated(rows.length, total)}</p>
+          <p className="m-0 px-5 pt-1 pb-4 text-center text-xs text-fg-muted">{t.list.truncated(rows.length, total)}</p>
         )}
       </>
     );
@@ -465,7 +470,7 @@ export function App() {
         {!desktop ? (
           <h1 className="pointer-events-auto m-0 flex h-11 items-center gap-2 rounded-full border border-line bg-canvas/95 pr-4 pl-2 text-base font-bold text-fg shadow-md backdrop-blur-md">
             <Logo size={26} />
-            {strings.appName}
+            {t.appName}
           </h1>
         ) : (
           <span />
@@ -475,7 +480,7 @@ export function App() {
             theme={theme.preference}
             onThemeChange={theme.setPreference}
             onAbout={() => aboutRef.current?.showModal()}
-            onShareSite={() => share({ title: strings.share.siteTitle, text: strings.share.siteText, url: `${window.location.origin}/` })}
+            onShareSite={() => share({ title: t.share.siteTitle, text: t.share.siteText, url: `${window.location.origin}/` })}
           />
         </div>
       </div>
