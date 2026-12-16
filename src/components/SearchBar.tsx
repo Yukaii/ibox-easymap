@@ -57,6 +57,8 @@ export function SearchBar({
       <input
         ref={inputRef}
         type="search"
+        // Chrome flags form fields with neither id nor name (DevTools Issues)
+        name="q"
         enterKeyHint="search"
         autoComplete="off"
         autoCorrect="off"
@@ -121,7 +123,7 @@ export function SearchSuggestions({ query, options, activeIndex, onPick }: Searc
   }
   const firstBox = options.findIndex((o) => o.kind === 'box');
   const optionClass = (index: number) =>
-    `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left ${index === activeIndex ? 'bg-surface' : 'hover:bg-surface'}`;
+    `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left outline-none focus:bg-surface focus-visible:ring-2 focus-visible:ring-brand-strong ${index === activeIndex ? 'bg-surface' : 'hover:bg-surface'}`;
 
   return (
     <div id={LISTBOX_ID} role="listbox" aria-label={t.search.label} className="px-2 py-1">
@@ -137,11 +139,21 @@ export function SearchSuggestions({ query, options, activeIndex, onPick }: Searc
               role="option"
               aria-selected={index === activeIndex}
               tabIndex={-1}
+              // Back from a box opened here puts focus on its option (not the field: that would
+              // raise a phone's keyboard), so an option takes keys itself too
+              data-box-id={option.kind === 'box' ? option.box.ADMId : undefined}
               // Keep focus in the input: a mousedown would blur it before the click lands
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onPick(option)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') onPick(option);
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onPick(option);
+                } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  const next = (index + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length;
+                  document.getElementById(optionId(next))?.focus();
+                }
               }}
               className={optionClass(index)}
             >

@@ -23,6 +23,7 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { useIosPwaBlurWorkaround } from './hooks/useIosPwaBlurWorkaround';
 import { useListAvailability } from './hooks/useListAvailability';
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { useSafeInsets } from './hooks/useSafeInsets';
 import { useSizeNeed } from './hooks/useSizeNeed';
 import { useTheme } from './hooks/useTheme';
 import { useVisibleViewportHeight } from './hooks/useVisibleViewportHeight';
@@ -34,6 +35,7 @@ import type { IBoxBoxLocation } from './types';
 import { positionOf } from './utils/box';
 import { boundsOf, contains, type LngLat, nearestFirst } from './utils/geo';
 import { boxShareUrl } from './utils/links';
+import { cameraPadding, PANEL_WIDTH } from './utils/mapView';
 import { type Area, inArea, searchBoxes, suggestAreas } from './utils/search';
 import { readSelectedBox, writeSelectedBox } from './utils/selection';
 import { availabilityFor, freeFirst, type SizeNeed } from './utils/sizeNeed';
@@ -52,8 +54,6 @@ const NEARBY_ROWS = 50;
 const MAX_ROWS = 200;
 /** Below this zoom the map shows too much of Taiwan for "near the map centre" to mean anything */
 const NEARBY_MIN_ZOOM = 11;
-const PANEL_WIDTH = 380 + 24;
-const TOP_BAR = 64;
 const BOX_SUGGESTIONS = 6;
 /** With a size chosen, live free counts for this many nearest rows (and the starred boxes) */
 const AVAILABILITY_ROWS = 8;
@@ -80,6 +80,7 @@ export function App() {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const { state: data, retry } = useBoxes();
   const geo = useGeolocation();
+  const insets = useSafeInsets();
   const [need, setNeed] = useSizeNeed();
   const favourites = useFavourites();
   const { t, boxTranslations } = useI18n();
@@ -95,8 +96,11 @@ export function App() {
   /** The row under the search field (scope, count, clear); focus lands here when the scope changes */
   const listHeadRef = useRef<HTMLDivElement>(null);
   const moveFocusToListHead = useRef(false);
-  /** Where to put the list's scroll and focus back when the detail closes */
-  const restore = useRef<{ scrollTop: number; boxId: string } | null>(null);
+  /**
+   * Where to put the list's scroll and focus back when the detail closes; `suggestions`: the box was
+   * opened from the search suggestions, which come back with it
+   */
+  const restore = useRef<{ scrollTop: number; boxId: string; suggestions: boolean } | null>(null);
   const moveFocusToDetail = useRef(false);
   const cameraHandled = useRef(false);
   const toastTimer = useRef(0);
@@ -136,9 +140,8 @@ export function App() {
   };
 
   const paddingFor = (target: Snap): PaddingOptions => {
-    if (desktop) return { top: 0, bottom: 0, left: PANEL_WIDTH, right: 0 };
     const covered = sheetHeights ? Math.min(sheetHeights[target], sheetHeights.half) : 0;
-    return { top: TOP_BAR, bottom: covered, left: 0, right: 0 };
+    return cameraPadding({ desktop, covered, insets });
   };
 
   const fitBoxes = (boxes: IBoxBoxLocation[], target: Snap) => {
@@ -148,7 +151,7 @@ export function App() {
 
   // ── selection ───────────────────────────────────────────────────────────────
   const openBox = (box: IBoxBoxLocation) => {
-    if (!selected) restore.current = { scrollTop: scrollRef.current?.scrollTop ?? 0, boxId: box.ADMId };
+    if (!selected) restore.current = { scrollTop: scrollRef.current?.scrollTop ?? 0, boxId: box.ADMId, suggestions: suggesting };
     if (isDetailEntry()) window.history.replaceState({ iboxDetail: true }, '');
     else window.history.pushState({ iboxDetail: true }, '');
     moveFocusToDetail.current = true;
@@ -161,10 +164,19 @@ export function App() {
     if (position) camera((map) => map.focus(position, { padding: paddingFor('half') }));
   };
 
+  /** The detail closes: back to where it was opened from (the suggestions come back at full) */
+  const onBoxClosed = () => {
+    setSelectedId(null);
+    if (restore.current?.suggestions) {
+      setSearching(true);
+      if (!desktop) setSnap('full');
+    }
+  };
+
   /** Back, Escape or ←: the history entry's popstate does the closing */
   const closeBox = () => {
     if (isDetailEntry()) window.history.back();
-    else setSelectedId(null);
+    else onBoxClosed();
   };
 
   /** Leaving the detail for another view (an area, a group): no back entry to pop */
@@ -175,10 +187,10 @@ export function App() {
   };
 
   useEffect(() => {
-    const onPopState = () => setSelectedId(null);
+    const onPopState = () => onBoxClosed();
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  });
 
   useEffect(() => writeSelectedBox(selectedId), [selectedId]);
 
@@ -211,11 +223,16 @@ export function App() {
       if (scrollRef.current) scrollRef.current.scrollTop = 0;
       headingRef.current?.focus({ preventScroll: true });
     } else if (!selected && restore.current) {
-      const { scrollTop, boxId } = restore.current;
+      const { scrollTop, boxId, suggestions } = restore.current;
       restore.current = null;
       if (scrollRef.current) scrollRef.current.scrollTop = scrollTop;
-      const row = scrollRef.current?.querySelector<HTMLElement>(`[data-box-id="${CSS.escape(boxId)}"]`);
-      (row ?? searchRef.current)?.focus({ preventScroll: true });
+      // The box's row, or its suggestion. Never the search field: focus there from a back gesture
+      // would raise a phone's keyboard (and reopen the suggestions); the list's heading row, or the
+      // suggestions' first option, keeps keyboard and screen-reader users in the same place.
+      const row =
+        scrollRef.current?.querySelector<HTMLElement>(`[data-box-id="${CSS.escape(boxId)}"]`) ??
+        (suggestions ? scrollRef.current?.querySelector<HTMLElement>('[role="option"]') : listHeadRef.current);
+      row?.focus({ preventScroll: true });
     }
   }, [selected]);
 
@@ -379,8 +396,11 @@ export function App() {
       if (document.querySelector(':popover-open') || aboutRef.current?.open) return;
       // Open suggestions close with focus kept in the field (the combobox pattern; typing reopens
       // them). With none open, Escape leaves the field.
-      if (suggesting) setSearching(false);
-      else if (searching) {
+      if (suggesting) {
+        setSearching(false);
+        // From an option (after back from a box): onto the list's heading, not into the void
+        if (document.activeElement?.closest('[role="listbox"]')) moveFocusToListHead.current = true;
+      } else if (searching) {
         setSearching(false);
         searchRef.current?.blur();
       } else if (selected) closeBox();
@@ -626,7 +646,7 @@ export function App() {
         className="pointer-events-none absolute z-40 flex flex-col items-center gap-2"
         style={
           desktop
-            ? { top: 'calc(var(--safe-top) + 0.75rem)', left: PANEL_WIDTH + 12, right: 'calc(4rem + var(--safe-right))' }
+            ? { top: 'calc(var(--safe-top) + 0.75rem)', left: `calc(var(--safe-left) + ${PANEL_WIDTH + 36}px)`, right: 'calc(4rem + var(--safe-right))' }
             : snap === 'full'
               ? { bottom: 'calc(var(--safe-bottom) + 1.5rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(0.75rem + var(--safe-right))' }
               : { top: 'calc(var(--safe-top) + 4rem)', left: 'calc(0.75rem + var(--safe-left))', right: 'calc(2.75rem + var(--safe-right))' }
