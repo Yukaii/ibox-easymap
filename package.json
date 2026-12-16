@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint",
-    "test": "bun test ./src",
+    "test": "bun test ./src ./scripts",
     "crawl": "bun run crawler.ts",
     "icons": "bun run scripts/generate-icons.ts",
     "dump-data": "bash scripts/dump-data.sh",
