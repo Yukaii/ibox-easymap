@@ -1,10 +1,76 @@
 import type { Messages } from './zh-TW';
 
+const num = (n: number) => n.toLocaleString('vi');
+
 export const vi: Messages = {
   appName: 'Bản đồ i-Box',
   documentTitle: 'Bản đồ i-Box Đài Loan: tủ nhận hàng của Bưu điện Chunghwa',
   description: 'Tìm mọi tủ nhận hàng i-Box của Bưu điện Chunghwa tại Đài Loan trên bản đồ, kèm địa chỉ và số ô còn trống theo thời gian thực. Dùng được khi ngoại tuyến.',
-  language: { label: 'Ngôn ngữ' },
+
+  search: {
+    label: 'Tìm i-Box',
+    placeholder: 'Tìm địa chỉ, địa điểm hoặc khu vực',
+    clear: 'Xóa tìm kiếm',
+    areas: 'Khu vực',
+    boxes: 'i-Box',
+    areaCount: (count) => num(count),
+    showAll: (count) => `Xem tất cả ${num(count)} kết quả`,
+    noMatch: (query) => `Không tìm thấy “${query}”`,
+    noMatchHint: 'Thử tên đường, quận hoặc bưu điện, bằng tiếng Anh hoặc tiếng Trung.',
+    resultsFor: (query) => `Kết quả cho “${query}”`,
+  },
+
+  locate: {
+    cta: 'Tìm i-Box gần nhất',
+    button: 'Hiện vị trí của tôi',
+    locating: 'Đang định vị…',
+    hint: 'Hoặc tìm theo địa chỉ, thành phố hay quận.',
+    denied: 'Chưa cho phép truy cập vị trí. Hãy bật trong cài đặt trình duyệt, hoặc tìm theo địa chỉ.',
+    unavailable: 'Hiện chưa lấy được vị trí. Hãy thử lại sau, hoặc tìm theo địa chỉ.',
+    youAreHere: 'Vị trí của bạn',
+  },
+
+  list: {
+    nearYou: 'i-Box gần bạn',
+    nearMap: 'Gần giữa bản đồ',
+    count: (count) => `${num(count)} địa điểm`,
+    atSamePlace: (count) => `${count} i-Box tại điểm này`,
+    tooMany: 'Phóng to bản đồ hoặc dùng vị trí của bạn để xem các i-Box gần đó.',
+    emptyView: 'Không có i-Box trong khu vực này.',
+    loadError: 'Không tải được dữ liệu i-Box.',
+    retry: 'Thử lại',
+    clearArea: (label) => `Bỏ khu vực: ${label}`,
+    truncated: (shown, total) => `Hiển thị ${shown} điểm gần nhất trong ${num(total)}`,
+  },
+
+  detail: {
+    back: 'Quay lại danh sách',
+    navigate: 'Chỉ đường',
+    appleMaps: 'Apple Maps',
+    share: 'Chia sẻ',
+    official: 'Trang chính thức',
+    linkCopied: 'Đã sao chép liên kết',
+    copyFailed: 'Không sao chép được liên kết',
+    shareText: (name, address) => `${name}\n${address}`,
+    fromYou: (distance) => `Cách bạn ${distance}`,
+  },
+
+  availability: {
+    title: 'Ô trống theo thời gian thực',
+    summary: (free, total) => `${free} / ${total} ô trống`,
+    full: 'Đã đầy',
+    unnamedSize: 'Cỡ khác',
+    refresh: 'Cập nhật số ô trống',
+    loading: 'Đang kiểm tra…',
+    updatedJustNow: 'Vừa cập nhật',
+    updatedAgo: (ago) => `Cập nhật ${ago}`,
+    error: 'Không lấy được số ô trống.',
+    offline: 'Bạn đang ngoại tuyến. Hãy kết nối mạng để kiểm tra số ô trống.',
+    retry: 'Thử lại',
+    empty: 'i-Box này không báo dữ liệu ô tủ.',
+    sizeRow: (label, free, total) => `${label}: còn ${free} trên ${total} ô`,
+  },
+
   sizes: {
     '900x500x470': 'Siêu lớn',
     '500x500x470': 'XL',
@@ -16,5 +82,55 @@ export const vi: Messages = {
     '140x170x470': 'S',
   },
   generation: (generation) => `Thế hệ ${generation}`,
-  unknownGeneration: '',
+
+  sheet: {
+    label: 'Danh sách và chi tiết i-Box',
+    handle: 'Đổi chiều cao bảng',
+  },
+
+  menu: {
+    open: 'Menu',
+    about: 'Giới thiệu Bản đồ i-Box',
+    shareSite: 'Chia sẻ trang này',
+    appearance: 'Giao diện',
+    themes: { system: 'Tự động', light: 'Sáng', dark: 'Tối' },
+    language: 'Ngôn ngữ',
+    source: 'Mã nguồn trên GitHub',
+    sibling: 'Bản đồ xe rác (công cụ khác)',
+  },
+
+  about: {
+    title: 'Giới thiệu Bản đồ i-Box',
+    body: 'Dữ liệu vị trí lấy từ hệ thống tra cứu i-Box của Bưu điện Chunghwa. Chạm vào một i-Box trên bản đồ hoặc trong danh sách để xem địa chỉ và số ô trống theo thời gian thực.',
+    note: 'Dữ liệu vị trí được cập nhật hằng tháng; số ô trống được kiểm tra trực tiếp khi bạn mở một i-Box.',
+    translation: 'Tên và địa chỉ được viết theo cách phiên âm chính thức của Bưu điện Chunghwa cho tên đường và quận; phần nào không dịch chắc chắn được thì giữ nguyên tiếng Trung. Bản gốc tiếng Trung luôn hiện bên dưới.',
+    unofficial: 'Đây là công cụ cộng đồng không chính thức, không liên quan đến Bưu điện Chunghwa.',
+    close: 'Đóng',
+  },
+
+  share: {
+    siteTitle: 'Bản đồ i-Box Đài Loan',
+    siteText: 'Tìm i-Box gần bạn còn ô trống',
+  },
+
+  pwa: {
+    offlineReady: 'Đã sẵn sàng dùng ngoại tuyến',
+    updateAvailable: 'Có phiên bản mới!',
+    reload: 'Tải lại',
+    close: 'Đóng',
+    installClose: 'Đóng lời mời cài đặt',
+    installTitle: 'Thêm vào màn hình chính',
+    installSubtitle: 'Để dùng tiện hơn',
+    featureLaunch: 'Mở bằng một chạm, không cần trình duyệt',
+    featureOffline: 'Xem vị trí i-Box cả khi ngoại tuyến',
+    featureFullscreen: 'Toàn màn hình, giao diện gọn hơn',
+    installing: 'Đang cài đặt…',
+    install: 'Cài đặt ngay',
+    later: 'Để sau',
+    installNote: 'Dùng được trên Chrome, Edge và Samsung Internet cho Android',
+  },
+
+  map: {
+    label: 'Bản đồ',
+  },
 };

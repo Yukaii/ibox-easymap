@@ -1,32 +1,86 @@
 import type { KnownSizeKey } from '../../utils/boxSize';
+import type { ThemePreference } from '../../utils/theme';
+
+const num = (n: number) => n.toLocaleString('zh-TW');
 
 /**
- * App copy. zh-TW is the source: it defines the shape every other locale must match, so a missing
- * key is a type error. Box data (names, addresses) isn't here; see ../boxTranslations.ts.
+ * All UI copy. zh-TW is the source: its type is `Messages`, which every other locale must match,
+ * so a missing key is a type error. Components read it with `useI18n()`; nothing else holds
+ * user-facing text. Box data (names, addresses) isn't here: see ../boxTranslations.ts. Distances
+ * and relative times come pre-formatted by `Intl` (../format.ts).
  */
-export interface Messages {
-  /** Short app name (home screen, header). */
-  appName: string;
-  /** Document title outside zh-TW (index.html keeps the Chinese, search-ranked one). */
-  documentTitle: string;
-  /** Meta description. */
-  description: string;
-  language: {
-    /** "Language" label for the switcher. */
-    label: string;
-  };
-  /** Chunghwa Post's locker sizes, by `Width x High x Deep` in mm (see utils/boxSize.ts). */
-  sizes: Record<KnownSizeKey, string>;
-  /** 四代櫃: the locker generation, 2–4; 0 or unknown → `unknownGeneration`. */
-  generation: (generation: number) => string;
-  unknownGeneration: string;
-}
-
-export const zhTW: Messages = {
+const source = {
   appName: 'ｉ郵箱地圖',
+  /** Document title outside zh-TW (index.html keeps the Chinese, search-ranked one) */
   documentTitle: '台灣ｉ郵箱地圖',
   description: '在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，可依縣市篩選，離線也能瀏覽據點。',
-  language: { label: '語言' },
+
+  search: {
+    label: '搜尋ｉ郵箱',
+    placeholder: '搜尋地址、地名或區域',
+    clear: '清除搜尋',
+    areas: '地區',
+    boxes: 'ｉ郵箱',
+    areaCount: (count: number) => `${num(count)} 個`,
+    showAll: (count: number) => `查看全部 ${num(count)} 個結果`,
+    noMatch: (query: string) => `找不到「${query}」`,
+    noMatchHint: '試試路名、區名或郵局名稱。',
+    resultsFor: (query: string) => `「${query}」的搜尋結果`,
+  },
+
+  locate: {
+    cta: '定位，找最近的ｉ郵箱',
+    button: '定位到我的位置',
+    locating: '定位中…',
+    hint: '也可以直接搜尋地址、縣市或鄉鎮區。',
+    denied: '沒有定位權限。可在瀏覽器設定中允許，或直接搜尋地址。',
+    unavailable: '目前無法取得位置，請稍後再試，或直接搜尋地址。',
+    youAreHere: '你的位置',
+  },
+
+  list: {
+    nearYou: '你附近的ｉ郵箱',
+    nearMap: '地圖中心附近',
+    count: (count: number) => `${num(count)} 個據點`,
+    atSamePlace: (count: number) => `同一地點的 ${count} 個ｉ郵箱`,
+    tooMany: '放大地圖或定位，就會列出附近的ｉ郵箱。',
+    emptyView: '這個範圍內沒有ｉ郵箱。',
+    loadError: '無法載入ｉ郵箱資料。',
+    retry: '重試',
+    clearArea: (label: string) => `清除地區：${label}`,
+    truncated: (shown: number, total: number) => `顯示最近的 ${shown} 個，共 ${num(total)} 個`,
+  },
+
+  detail: {
+    back: '返回列表',
+    navigate: '導航',
+    appleMaps: 'Apple 地圖',
+    share: '分享',
+    official: '官網',
+    linkCopied: '已複製連結',
+    copyFailed: '無法複製連結',
+    shareText: (name: string, address: string) => `${name}\n${address}`,
+    fromYou: (distance: string) => `距離 ${distance}`,
+  },
+
+  availability: {
+    title: '即時箱格',
+    summary: (free: number, total: number) => `${free} / ${total} 格可用`,
+    full: '已滿',
+    unnamedSize: '其他尺寸',
+    refresh: '重新查詢即時箱格',
+    loading: '查詢中…',
+    updatedJustNow: '剛剛更新',
+    /** `ago` is Intl.RelativeTimeFormat's "3 分鐘前" */
+    updatedAgo: (ago: string) => `${ago}更新`,
+    error: '無法取得即時箱格。',
+    offline: '目前離線，連上網路後才能查詢即時箱格。',
+    retry: '重試',
+    empty: '這個ｉ郵箱沒有回報箱格資料。',
+    sizeRow: (label: string, free: number, total: number) => `${label}：${total} 格中 ${free} 格可用`,
+  },
+
+  /** Chunghwa Post's locker sizes, by `Width x High x Deep` in mm (see utils/boxSize.ts) */
   sizes: {
     '900x500x470': '超大箱',
     '500x500x470': '加大箱',
@@ -36,7 +90,62 @@ export const zhTW: Messages = {
     '340x170x470': '中箱',
     '340x120x470': '薄箱',
     '140x170x470': '小箱',
+  } satisfies Record<KnownSizeKey, string>,
+  /** 四代櫃: the locker generation (2–4 in the data) */
+  generation: (generation: number) => `${['', '一', '二', '三', '四', '五', '六'][generation] ?? generation}代櫃`,
+
+  sheet: {
+    label: 'ｉ郵箱列表與詳細資訊',
+    handle: '調整面板高度',
   },
-  generation: (generation) => `${['', '一', '二', '三', '四', '五'][generation] ?? generation}代櫃`,
-  unknownGeneration: '',
+
+  menu: {
+    open: '選單',
+    about: '關於ｉ郵箱地圖',
+    shareSite: '分享這個網站',
+    appearance: '外觀',
+    themes: { system: '自動', light: '淺色', dark: '深色' } satisfies Record<ThemePreference, string>,
+    language: '語言',
+    source: 'GitHub 原始碼',
+    sibling: '垃圾車地圖（另一個小工具）',
+  },
+
+  about: {
+    title: '關於ｉ郵箱地圖',
+    body: '地圖資料取自中華郵政ｉ郵箱位置查詢系統。點選地圖上的ｉ郵箱或列表，即可查看地址與即時可用箱格。',
+    note: '位置資料每月更新一次；箱格數量在打開ｉ郵箱時即時查詢。',
+    /** Outside zh-TW: how box names and addresses are translated */
+    translation: '',
+    unofficial: '本站為非官方的社群工具，與中華郵政無關。',
+    close: '關閉',
+  },
+
+  share: {
+    siteTitle: '台灣ｉ郵箱地圖',
+    siteText: '找附近有空箱的ｉ郵箱',
+  },
+
+  pwa: {
+    offlineReady: '應用程式已可離線使用',
+    updateAvailable: '有新版本可用！',
+    reload: '重新載入',
+    close: '關閉',
+    installClose: '關閉安裝提示',
+    installTitle: '安裝到主畫面',
+    installSubtitle: '獲得更好的使用體驗',
+    featureLaunch: '一鍵啟動，無需開啟瀏覽器',
+    featureOffline: '離線也能瀏覽ｉ郵箱據點',
+    featureFullscreen: '全螢幕體驗，介面更簡潔',
+    installing: '安裝中...',
+    install: '立即安裝',
+    later: '稍後',
+    installNote: '適用於 Android Chrome、Edge 與 Samsung 瀏覽器',
+  },
+
+  map: {
+    label: '地圖',
+  },
 };
+
+export type Messages = typeof source;
+export const zhTW: Messages = source;

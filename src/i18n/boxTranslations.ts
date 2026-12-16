@@ -1,4 +1,6 @@
 import type { IBoxBoxLocation } from '../types';
+import { shortName } from '../utils/box';
+import { type Area, areaLabel } from '../utils/search';
 import { toJapaneseKanji } from './jpKanji';
 import type { Locale } from './locales';
 
@@ -86,6 +88,22 @@ export function boxText(
   if (locale === 'ja') return { text: toJapaneseKanji(chinese), lang: 'ja' };
   const english = translations ? englishOf(box, field, translations) : undefined;
   return english ? { text: english, original: chinese } : { text: chinese, lang: 'zh-Hant-TW' };
+}
+
+/** "Xinyi Dist., Taipei City" (original 臺北市信義區), all Chinese unless every part is translated. */
+export function areaText(area: Area, locale: Locale, translations: BoxTranslations | null | undefined): BoxText {
+  const chinese = areaLabel(area);
+  if (locale === 'zh-TW') return { text: chinese };
+  if (locale === 'ja') return { text: toJapaneseKanji(chinese), lang: 'ja' };
+  const county = translations?.counties[area.county];
+  const district = area.district === undefined ? '' : translations?.districts[area.county + area.district];
+  if (county && district !== undefined) return { text: district ? `${district}, ${county}` : county, original: chinese };
+  return { text: chinese, lang: 'zh-Hant-TW' };
+}
+
+/** A name without its trailing ｉ郵箱 / i-Box, for lists (the heading already says what they are). */
+export function shortBoxText(value: BoxText): BoxText {
+  return { ...value, text: shortName(value.text), original: value.original && shortName(value.original) };
 }
 
 /**

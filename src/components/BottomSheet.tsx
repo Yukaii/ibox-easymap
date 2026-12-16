@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
-import { strings } from '../strings';
+import { useI18n } from '../i18n';
 import { releaseVelocity, rubberBand, settleSnap } from '../utils/sheet';
 
 export const SNAPS = ['peek', 'half', 'full'] as const;
@@ -50,6 +50,7 @@ export function BottomSheet({
   onHeightsChange,
   scrollRef: externalScrollRef,
 }: BottomSheetProps) {
+  const { t } = useI18n();
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const sheetRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -217,7 +218,7 @@ export function BottomSheet({
   if (desktop) {
     return (
       <section
-        aria-label={strings.sheet.label}
+        aria-label={t.sheet.label}
         className="absolute top-3 bottom-3 left-3 z-20 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-canvas/95 shadow-xl backdrop-blur-md"
         style={{ left: 'calc(0.75rem + var(--safe-left))' }}
       >
@@ -236,7 +237,7 @@ export function BottomSheet({
   return (
     <section
       ref={sheetRef}
-      aria-label={strings.sheet.label}
+      aria-label={t.sheet.label}
       onPointerDown={onPointerDown}
       className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-2xl border-t border-line bg-canvas shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.35)]"
       style={{
@@ -258,7 +259,7 @@ export function BottomSheet({
       )}
       <button
         type="button"
-        aria-label={strings.sheet.handle}
+        aria-label={t.sheet.handle}
         aria-expanded={snap !== 'peek'}
         onClick={() => onSnapChange(snap === 'full' ? 'peek' : SNAPS[SNAPS.indexOf(snap) + 1])}
         onKeyDown={(event) => {

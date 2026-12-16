@@ -66,8 +66,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-        // The share image and docs are never needed offline
-        globIgnores: ['og-image.png', 'docs/**'],
+        // The share image and docs are never needed offline; the English box data (non-Chinese
+        // locales only) is cached by the .json runtime rule below on first use
+        globIgnores: ['og-image.png', 'docs/**', 'i18n/**'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         runtimeCaching: [
           {

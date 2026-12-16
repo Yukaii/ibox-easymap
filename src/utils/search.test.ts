@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import type { BoxTranslations } from '../i18n/boxTranslations';
 import type { IBoxBoxLocation } from '../types';
 import { inArea, matchesQuery, normalize, searchBoxes, suggestAreas } from './search';
 
@@ -82,4 +83,46 @@ test('searchBoxes ranks matches when given a rank', () => {
   const rank = (b: IBoxBoxLocation) => (b.country === '基隆市' ? 0 : 1);
   expect(searchBoxes(BOXES, '信義', rank)[0].ADMName).toBe('基隆信義郵局ｉ郵箱');
   expect(searchBoxes(BOXES, '信義').map(b => b.ADMName)).toHaveLength(3);
+});
+
+describe('search in English and Japanese kanji', () => {
+  const translations: BoxTranslations = {
+    counties: { 臺北市: 'Taipei City', 基隆市: 'Keelung City', 新北市: 'New Taipei City' },
+    districts: { 臺北市信義區: 'Xinyi Dist.', 臺北市大安區: 'Da’an Dist.', 基隆市信義區: 'Xinyi Dist.', 新北市板橋區: 'Banqiao Dist.' },
+    boxes: {
+      '臺北永春郵局ｉ郵箱': { name: 'Taipei Yongchun Post Office i-Box', address: 'No. 466, Sec. 5, Zhongxiao E. Rd., Xinyi Dist., Taipei City' },
+    },
+  };
+
+  test('box names and addresses match in English once the translations are loaded', () => {
+    expect(matchesQuery(BOXES[0], 'yongchun post office')).toBe(false);
+    expect(matchesQuery(BOXES[0], 'yongchun post office', translations)).toBe(true);
+    expect(matchesQuery(BOXES[0], 'ZHONGXIAO e. rd', translations)).toBe(true);
+    // "New Taipei City" contains "taipei city" too
+    expect(searchBoxes(BOXES, 'taipei city', undefined, translations).map((b) => b.ADMId)).toEqual([
+      '臺北永春郵局ｉ郵箱',
+      '臺北信義郵局ｉ郵箱',
+      '臺北大安郵局ｉ郵箱',
+      '新北板橋郵局ｉ郵箱',
+    ]);
+  });
+
+  test('apostrophes in romanised names are optional', () => {
+    expect(matchesQuery(BOXES[2], "da'an", translations)).toBe(true);
+    expect(matchesQuery(BOXES[2], 'daan', translations)).toBe(true);
+  });
+
+  test('Japanese kanji forms match the traditional characters', () => {
+    expect(matchesQuery(BOXES[0], '信義区')).toBe(true);
+  });
+
+  test('area suggestions match English district and county names', () => {
+    expect(suggestAreas(BOXES, 'xinyi', 4, translations).map((s) => [s.area.county, s.area.district])).toEqual([
+      ['臺北市', '信義區'],
+      ['基隆市', '信義區'],
+    ]);
+    expect(suggestAreas(BOXES, 'xinyi taipei', 4, translations).map((s) => s.area)).toEqual([{ county: '臺北市', district: '信義區' }]);
+    expect(suggestAreas(BOXES, 'keelung', 4, translations).map((s) => s.area)).toEqual([{ county: '基隆市' }]);
+    expect(suggestAreas(BOXES, 'xinyi', 4)).toEqual([]);
+  });
 });

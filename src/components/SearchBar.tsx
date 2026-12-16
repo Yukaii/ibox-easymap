@@ -1,9 +1,11 @@
 import { MapPinned, Search, SearchX, X } from 'lucide-react';
 import type { Ref } from 'react';
-import { strings } from '../strings';
+import { useI18n } from '../i18n';
+import { shortBoxText } from '../i18n/boxTranslations';
+import { formatDistance } from '../i18n/format';
+import { useBoxText } from '../i18n/useBoxText';
 import type { IBoxBoxLocation } from '../types';
-import { shortName } from '../utils/box';
-import { type Area, areaKey, areaLabel } from '../utils/search';
+import { type Area, areaKey } from '../utils/search';
 
 export type SearchOption =
   | { kind: 'area'; area: Area; count: number }
@@ -41,6 +43,7 @@ export function SearchBar({
   onSubmit,
   onClear,
 }: SearchBarProps) {
+  const { t } = useI18n();
   return (
     <search>
     <form
@@ -59,12 +62,12 @@ export function SearchBar({
         autoCorrect="off"
         spellCheck={false}
         role="combobox"
-        aria-label={strings.search.label}
+        aria-label={t.search.label}
         aria-expanded={expanded}
         aria-controls={LISTBOX_ID}
         aria-autocomplete="list"
         aria-activedescendant={expanded && activeIndex >= 0 ? optionId(activeIndex) : undefined}
-        placeholder={strings.search.placeholder}
+        placeholder={t.search.placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onFocus={onFocus}
@@ -85,7 +88,7 @@ export function SearchBar({
         <button
           type="button"
           onClick={onClear}
-          aria-label={strings.search.clear}
+          aria-label={t.search.clear}
           className="absolute top-0 right-3 flex h-12 w-11 cursor-pointer items-center justify-center rounded-xl text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none"
         >
           <X className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -104,13 +107,15 @@ interface SearchSuggestionsProps {
 }
 
 export function SearchSuggestions({ query, options, activeIndex, onPick }: SearchSuggestionsProps) {
+  const { locale, t } = useI18n();
+  const text = useBoxText();
   if (options.length === 0) {
     return (
       <div className="flex flex-col items-center px-6 py-10 text-center">
         <SearchX className="h-8 w-8 text-fg-muted" aria-hidden="true" />
-        <p className="m-0 mt-3 text-[15px] font-medium text-fg">{strings.search.noMatch(query.trim())}</p>
-        <p className="m-0 mt-1 text-sm text-fg-muted">{strings.search.noMatchHint}</p>
-        <div id={LISTBOX_ID} role="listbox" aria-label={strings.search.label} className="hidden" />
+        <p className="m-0 mt-3 text-[15px] font-medium text-fg">{t.search.noMatch(query.trim())}</p>
+        <p className="m-0 mt-1 text-sm text-fg-muted">{t.search.noMatchHint}</p>
+        <div id={LISTBOX_ID} role="listbox" aria-label={t.search.label} className="hidden" />
       </div>
     );
   }
@@ -119,10 +124,10 @@ export function SearchSuggestions({ query, options, activeIndex, onPick }: Searc
     `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left ${index === activeIndex ? 'bg-surface' : 'hover:bg-surface'}`;
 
   return (
-    <div id={LISTBOX_ID} role="listbox" aria-label={strings.search.label} className="px-2 py-1">
+    <div id={LISTBOX_ID} role="listbox" aria-label={t.search.label} className="px-2 py-1">
       {options.map((option, index) => {
         const heading =
-          index === 0 && option.kind === 'area' ? strings.search.areas : index === firstBox ? strings.search.boxes : null;
+          index === 0 && option.kind === 'area' ? t.search.areas : index === firstBox ? t.search.boxes : null;
         const key = option.kind === 'area' ? areaKey(option.area) : option.kind === 'box' ? option.box.ADMId : 'all';
         return (
           <div key={key} role="presentation">
@@ -143,22 +148,28 @@ export function SearchSuggestions({ query, options, activeIndex, onPick }: Searc
               {option.kind === 'area' && (
                 <>
                   <MapPinned className="h-[18px] w-[18px] shrink-0 text-brand-strong dark:text-brand" aria-hidden="true" />
-                  <span className="flex-1 text-[15px] text-fg">{areaLabel(option.area)}</span>
-                  <span className="text-sm text-fg-muted tabular-nums">{strings.search.areaCount(option.count)}</span>
+                  <span lang={text.area(option.area).lang} className="flex-1 text-[15px] text-fg">
+                    {text.area(option.area).text}
+                  </span>
+                  <span className="text-sm text-fg-muted tabular-nums">{t.search.areaCount(option.count)}</span>
                 </>
               )}
               {option.kind === 'box' && (
                 <>
                   <Search className="h-[18px] w-[18px] shrink-0 text-fg-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] text-fg">{shortName(option.box.ADMName)}</span>
-                    <span className="block truncate text-xs text-fg-muted">{option.box.AllAddress}</span>
+                    <span lang={text.box(option.box, 'name').lang} className="block truncate text-[15px] text-fg">
+                      {shortBoxText(text.box(option.box, 'name')).text}
+                    </span>
+                    <span lang={text.box(option.box, 'address').lang} className="block truncate text-xs text-fg-muted">
+                      {text.box(option.box, 'address').text}
+                    </span>
                   </span>
-                  {option.meters !== undefined && <span className="text-sm text-fg-muted tabular-nums">{strings.distance(option.meters)}</span>}
+                  {option.meters !== undefined && <span className="text-sm text-fg-muted tabular-nums">{formatDistance(option.meters, locale)}</span>}
                 </>
               )}
               {option.kind === 'all' && (
-                <span className="flex-1 text-center text-sm font-medium text-brand-strong dark:text-brand">{strings.search.showAll(option.count)}</span>
+                <span className="flex-1 text-center text-sm font-medium text-brand-strong dark:text-brand">{t.search.showAll(option.count)}</span>
               )}
             </div>
           </div>

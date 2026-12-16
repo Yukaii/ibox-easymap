@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { useI18n } from '../../i18n';
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 export function ReloadPrompt() {
+  const { t } = useI18n();
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
@@ -44,9 +46,9 @@ export function ReloadPrompt() {
     <div className="fixed left-1/2 z-[1000] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-line bg-canvas p-4 shadow-xl" style={{ top: 'calc(var(--safe-top) + 4rem)' }}>
       <div className="mb-3 text-sm font-medium text-black dark:text-white">
         {offlineReady ? (
-          <span>應用程式已可離線使用</span>
+          <span>{t.pwa.offlineReady}</span>
         ) : (
-          <span>有新版本可用！</span>
+          <span>{t.pwa.updateAvailable}</span>
         )}
       </div>
       <div className="flex gap-2">
@@ -56,7 +58,7 @@ export function ReloadPrompt() {
             onClick={handleUpdate}
             className="flex-1 rounded-md border border-black bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:border-white dark:bg-white dark:text-black dark:hover:bg-neutral-200"
           >
-            重新載入
+            {t.pwa.reload}
           </button>
         )}
         <button
@@ -64,7 +66,7 @@ export function ReloadPrompt() {
           onClick={close}
           className="flex-1 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:border-black hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:border-white dark:hover:bg-neutral-800"
         >
-          關閉
+          {t.pwa.close}
         </button>
       </div>
     </div>

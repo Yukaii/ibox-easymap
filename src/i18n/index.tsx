@@ -1,4 +1,6 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { incomingLink } from '../lib/incomingLink';
+import { type BoxTranslations, loadBoxTranslations, usesEnglishBoxData } from './boxTranslations';
 import { LOCALE_HTML_LANG, localeFromNavigator, parseLocaleTag, type Locale } from './locales';
 import { en } from './messages/en';
 import { type Messages, zhTW } from './messages/zh-TW';
@@ -56,18 +58,18 @@ const STORAGE_KEY = 'locale';
 const CRAWLER = /bot|crawl|spider|slurp|bingpreview|mediapartners/i;
 
 /**
- * The app's language: `?lang=` (shared links), then the saved choice, then the browser's
- * languages, then zh-TW. `?lang=` isn't saved, so following a link doesn't change the visitor's
- * own setting. Crawlers get zh-TW unless a link names a language.
+ * The app's language: a shared link's `?lang=`, then the saved choice, then the browser's
+ * languages, then zh-TW. A link's language isn't saved, so following it doesn't change the
+ * visitor's own setting. Crawlers get zh-TW unless a link names a language.
  */
 export function detectAppLocale(
-  search: string,
+  linkLang: string | null,
   saved: string | null,
   navigatorLanguages: readonly string[] = [],
   navigatorLanguage?: string,
   userAgent = '',
 ): Locale {
-  const fromLink = parseLocaleTag(new URLSearchParams(search).get('lang'));
+  const fromLink = parseLocaleTag(linkLang);
   if (fromLink) return fromLink;
   if (CRAWLER.test(userAgent)) return 'zh-TW';
   return parseLocaleTag(saved) ?? localeFromNavigator(navigatorLanguages, navigatorLanguage) ?? 'zh-TW';
@@ -82,6 +84,11 @@ export function readSavedLocale(): string | null {
   } catch {
     return null;
   }
+}
+
+/** The language the visitor picked themselves (not a link's, not the browser's), for share links. */
+export function explicitLocale(): Locale | null {
+  return parseLocaleTag(readSavedLocale());
 }
 
 function writeSavedLocale(next: Locale): void {
@@ -103,18 +110,33 @@ interface I18nValue {
   locale: Locale;
   t: Messages;
   setLocale: (locale: Locale) => void;
+  /** English box data, loaded for the locales that show it (null for zh-TW and ja, or until loaded). */
+  boxTranslations: BoxTranslations | null;
 }
 
-const I18nContext = createContext<I18nValue>({ locale: 'zh-TW', t: zhTW, setLocale: () => {} });
+const I18nContext = createContext<I18nValue>({ locale: 'zh-TW', t: zhTW, setLocale: () => {}, boxTranslations: null });
 
 export function I18nProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: Locale }) {
   const [locale, setLocaleState] = useState<Locale>(
     () =>
       initialLocale ??
-      detectAppLocale(window.location.search, readSavedLocale(), navigator.languages, navigator.language, navigator.userAgent),
+      detectAppLocale(incomingLink().lang, readSavedLocale(), navigator.languages, navigator.language, navigator.userAgent),
   );
   const [messages, setMessages] = useState<Messages>(() => getLoadedMessages(locale));
   const requestRef = useRef(0);
+  const [boxTranslations, setBoxTranslations] = useState<BoxTranslations | null>(null);
+  const wantsBoxTranslations = usesEnglishBoxData(locale);
+
+  useEffect(() => {
+    if (!wantsBoxTranslations) return;
+    let cancelled = false;
+    loadBoxTranslations().then((translations) => {
+      if (!cancelled) setBoxTranslations(translations);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsBoxTranslations]);
 
   // The first locale may need loading (a saved or browser choice of ja, ko…)
   useEffect(() => {
@@ -148,7 +170,8 @@ export function I18nProvider({ children, initialLocale }: { children: ReactNode;
     );
   };
 
-  return <I18nContext.Provider value={{ locale, t: messages, setLocale }}>{children}</I18nContext.Provider>;
+  const value = { locale, t: messages, setLocale, boxTranslations: wantsBoxTranslations ? boxTranslations : null };
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nValue {
