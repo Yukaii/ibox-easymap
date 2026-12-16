@@ -92,11 +92,18 @@ export function MapView({
     setControlsBuild((n) => n + 1);
   }, [loaded, t]);
 
-  // A compact attribution starts open, on load and whenever it's rebuilt: keep it to its (i) button
+  // A compact attribution starts open, on load and whenever it's rebuilt: keep it to its (i) button.
+  // It can also open once its source data arrives after the rebuild, so collapse again when idle.
   // biome-ignore lint/correctness/useExhaustiveDependencies: controlsBuild and desktop are the rebuilds to follow
   useEffect(() => {
     const map = mapRef.current?.getMap();
-    if (loaded && map) collapseAttribution(map);
+    if (!loaded || !map) return;
+    const collapse = () => collapseAttribution(map);
+    collapse();
+    map.once('idle', collapse);
+    return () => {
+      map.off('idle', collapse);
+    };
   }, [loaded, controlsBuild, desktop]);
 
   // Base-map labels follow the language. Runs on every styledata (the dark/light switch replaces
