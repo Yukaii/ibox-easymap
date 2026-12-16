@@ -5,6 +5,8 @@ import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme';
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
 const MENU_ID = 'app-menu';
+/** The menu button, where focus goes back to when something opened from the menu closes */
+export const MENU_BUTTON_ID = 'app-menu-button';
 
 const item =
   'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-surface focus-visible:bg-surface focus-visible:outline-none';
@@ -23,6 +25,7 @@ export function Menu({ theme, onThemeChange, onAbout, onShareSite }: MenuProps) 
   return (
     <>
       <button
+        id={MENU_BUTTON_ID}
         type="button"
         popoverTarget={MENU_ID}
         aria-label={t.menu.open}

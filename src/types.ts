@@ -6,12 +6,12 @@ export interface BoxSize {
   FreeCount: number;
 }
 
-// Location data (static, crawled monthly)
+// Location data (static, crawled monthly). The fields public/ibox-boxes.json keeps: dump-data drops
+// the rest (ADMAlias, GenerationText), so list a new one in scripts/data/compactBoxes.ts too.
 export interface IBoxBoxLocation {
   ADMId: string;
   ADMName: string;
   ADMLocation: string;
-  ADMAlias: string;
   country: string;
   city: string;
   address: string;
@@ -20,7 +20,6 @@ export interface IBoxBoxLocation {
   zip: string;
   AllAddress: string;
   iBoxGeneration: number;
-  GenerationText: string;
 }
 
 // Full box data including availability (runtime)

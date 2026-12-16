@@ -48,6 +48,9 @@ else
     exit 1
 fi
 
+# Only the fields the app reads, one box per line (the data branch keeps the full records)
+bun run scripts/data/compact-boxes.ts public/ibox-boxes.json
+
 # The crawl summary (its lastUpdated is shown in the about dialog). Optional: the app copes without it.
 if [ -d "ibox-easymap-databranch" ] && [ -f "ibox-easymap-databranch/ibox-summary.json" ]; then
     cp ibox-easymap-databranch/ibox-summary.json public/ibox-summary.json

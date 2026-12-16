@@ -1,5 +1,5 @@
 import { CircleAlert, LocateFixed, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PaddingOptions } from 'react-map-gl/maplibre';
 import { AboutDialog } from './components/AboutDialog';
 import { AvailabilityBadge } from './components/AvailabilityBadge';
@@ -9,8 +9,8 @@ import { BoxDetailHeader } from './components/BoxDetail';
 import { BoxList, BoxListSkeleton, type BoxRow } from './components/BoxList';
 import { FavouritesSection } from './components/FavouritesSection';
 import { LocateButton } from './components/LocateButton';
-import { MapView, type MapViewHandle, type MapViewState } from './components/MapView';
-import { Menu } from './components/Menu';
+import type { MapViewHandle, MapViewState } from './components/MapView';
+import { MENU_BUTTON_ID, Menu } from './components/Menu';
 import { SearchBar, type SearchOption, SearchSuggestions } from './components/SearchBar';
 import { SizeFilter } from './components/SizeFilter';
 import { InstallPrompt } from './components/pwa/InstallPrompt';
@@ -38,6 +38,12 @@ import { type Area, inArea, searchBoxes, suggestAreas } from './utils/search';
 import { readSelectedBox, writeSelectedBox } from './utils/selection';
 import { availabilityFor, freeFirst, type SizeNeed } from './utils/sizeNeed';
 import { shareOrCopy } from './utils/share';
+
+/**
+ * MapLibre is most of the JavaScript: load it after the shell has painted (`mapMounted`), so the
+ * search field and the list don't wait for it (camera moves asked for meanwhile run once it loads).
+ */
+const MapView = lazy(() => import('./components/MapView').then((module) => ({ default: module.MapView })));
 
 /** What the browse list shows */
 type Scope = { kind: 'nearby' } | { kind: 'area'; area: Area } | { kind: 'search'; query: string } | { kind: 'group'; ids: string[] };
@@ -79,11 +85,16 @@ export function App() {
   const { t, boxTranslations } = useI18n();
   const text = useBoxText();
 
-  const mapRef = useRef<MapViewHandle>(null);
+  const mapRef = useRef<MapViewHandle | null>(null);
+  /** A camera move asked for before the lazily loaded map mounted; the map runs it once it's there */
+  const pendingCamera = useRef<((map: MapViewHandle) => void) | null>(null);
   const aboutRef = useRef<HTMLDialogElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  /** The row under the search field (scope, count, clear); focus lands here when the scope changes */
+  const listHeadRef = useRef<HTMLDivElement>(null);
+  const moveFocusToListHead = useRef(false);
   /** Where to put the list's scroll and focus back when the detail closes */
   const restore = useRef<{ scrollTop: number; boxId: string } | null>(null);
   const moveFocusToDetail = useRef(false);
@@ -99,6 +110,19 @@ export function App() {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [selectedId, setSelectedId] = useState<string | null>(INITIAL_BOX);
   const [toast, setToast] = useState<string | null>(null);
+  /** The map mounts (and its chunk starts loading) once the shell has painted: search and list first */
+  const [mapMounted, setMapMounted] = useState(false);
+
+  useEffect(() => {
+    let timer = 0;
+    const frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setMapMounted(true), 0);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const ready = data.status === 'ready' ? data : null;
   const selected = (selectedId && ready?.byId.get(selectedId)) || null;
@@ -106,6 +130,11 @@ export function App() {
   const origin: LngLat | null = geo.position ?? view?.center ?? null;
 
   // ── camera ──────────────────────────────────────────────────────────────────
+  const camera = (move: (map: MapViewHandle) => void) => {
+    if (mapRef.current) move(mapRef.current);
+    else pendingCamera.current = move;
+  };
+
   const paddingFor = (target: Snap): PaddingOptions => {
     if (desktop) return { top: 0, bottom: 0, left: PANEL_WIDTH, right: 0 };
     const covered = sheetHeights ? Math.min(sheetHeights[target], sheetHeights.half) : 0;
@@ -114,7 +143,7 @@ export function App() {
 
   const fitBoxes = (boxes: IBoxBoxLocation[], target: Snap) => {
     const bounds = boundsOf(boxes.flatMap((box): LngLat[] => { const p = positionOf(box); return p ? [p] : []; }));
-    if (bounds) mapRef.current?.fit(bounds, paddingFor(target));
+    if (bounds) camera((map) => map.fit(bounds, paddingFor(target)));
   };
 
   // ── selection ───────────────────────────────────────────────────────────────
@@ -129,7 +158,7 @@ export function App() {
     searchRef.current?.blur();
     if (!desktop) setSnap('half');
     const position = positionOf(box);
-    if (position) mapRef.current?.focus(position, { padding: paddingFor('half') });
+    if (position) camera((map) => map.focus(position, { padding: paddingFor('half') }));
   };
 
   /** Back, Escape or ←: the history entry's popstate does the closing */
@@ -163,15 +192,16 @@ export function App() {
     if (cameraHandled.current || !selected || !selectedPosition || (!desktop && !sheetHeights)) return;
     cameraHandled.current = true;
     if (!desktop) setSnap('half');
-    mapRef.current?.focus(selectedPosition, { padding: paddingFor('half') });
+    camera((map) => map.focus(selectedPosition, { padding: paddingFor('half') }));
   });
 
   // First fix without a tap (permission already granted): show where the visitor is
   useEffect(() => {
-    if (cameraHandled.current || !geo.position || (!desktop && !sheetHeights)) return;
+    const position = geo.position;
+    if (cameraHandled.current || !position || (!desktop && !sheetHeights)) return;
     cameraHandled.current = true;
     if (!desktop) setSnap('half');
-    mapRef.current?.focus(geo.position, { padding: paddingFor('half'), minZoom: 14 });
+    camera((map) => map.focus(position, { padding: paddingFor('half'), minZoom: 14 }));
   });
 
   // Focus follows the view: into the detail when it opens, back to the row when it closes
@@ -188,6 +218,12 @@ export function App() {
       (row ?? searchRef.current)?.focus({ preventScroll: true });
     }
   }, [selected]);
+
+  useLayoutEffect(() => {
+    if (!moveFocusToListHead.current || !listHeadRef.current) return;
+    moveFocusToListHead.current = false;
+    listHeadRef.current.focus({ preventScroll: true });
+  });
 
   // ── browse list ─────────────────────────────────────────────────────────────
   const rank = (boxes: IBoxBoxLocation[], limit: number): BoxRow[] =>
@@ -239,13 +275,17 @@ export function App() {
     dropBox();
     setScope(next);
     setSearching(false);
+    // Off the field (closes the phone's keyboard) and onto the new list's heading, not into the void
     searchRef.current?.blur();
+    moveFocusToListHead.current = true;
     if (!desktop) setSnap('half');
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     fitBoxes(boxes, 'half');
   };
 
   const clearScope = () => {
+    // The clear button goes away with the scope: keep focus in the same place
+    moveFocusToListHead.current = true;
     setScope({ kind: 'nearby' });
     if (scope.kind === 'search') setQuery('');
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -329,7 +369,7 @@ export function App() {
       if (!desktop && snap === 'peek') setSnap('half');
     }
     const target = selected || desktop || snap !== 'peek' ? snap : 'half';
-    geo.locate((position) => mapRef.current?.focus(position, { padding: paddingFor(target), minZoom: 14 }));
+    geo.locate((position) => camera((map) => map.focus(position, { padding: paddingFor(target), minZoom: 14 })));
   };
 
   // Escape steps back one level: suggestions, then the box, then the scope, then the sheet
@@ -337,7 +377,10 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (document.querySelector(':popover-open') || aboutRef.current?.open) return;
-      if (searching) {
+      // Open suggestions close with focus kept in the field (the combobox pattern; typing reopens
+      // them). With none open, Escape leaves the field.
+      if (suggesting) setSearching(false);
+      else if (searching) {
         setSearching(false);
         searchRef.current?.blur();
       } else if (selected) closeBox();
@@ -404,7 +447,7 @@ export function App() {
         }}
       />
       {!suggesting && (
-        <div className="flex min-h-11 items-center gap-2 px-4 pb-2">
+        <div ref={listHeadRef} tabIndex={-1} className="flex min-h-11 items-center gap-2 px-4 pb-2 outline-none">
           {scopeLabel ? (
             <>
               <h2 className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{scopeLabel}</h2>
@@ -500,28 +543,9 @@ export function App() {
 
   return (
     <div className="app-shell relative w-full overflow-hidden bg-canvas">
-      <MapView
-        ref={mapRef}
-        dark={theme.dark}
-        desktop={desktop}
-        geojson={ready?.geojson ?? null}
-        selected={selected && selectedPosition ? { id: selected.ADMId, position: selectedPosition } : null}
-        user={geo.position ? { position: geo.position, accuracy: geo.accuracy } : null}
-        padding={paddingFor(snap)}
-        onSelectBox={(id) => {
-          const box = ready?.byId.get(id);
-          if (box) openBox(box);
-        }}
-        onSelectGroup={(ids) => {
-          const boxes = ids.flatMap((id) => ready?.byId.get(id) ?? []);
-          if (boxes.length === 1) openBox(boxes[0]);
-          else if (boxes.length > 1) showScope({ kind: 'group', ids }, boxes);
-        }}
-        onViewChange={setView}
-      />
-
-      {/* Top: the rare things. Brand on phones (the panel carries it on desktop), the menu everywhere */}
-      <div
+      {/* Top: the rare things. Brand on phones (the panel carries it on desktop), the menu everywhere.
+          The DOM order is the Tab order: header, then the sheet or panel (the task), then the map */}
+      <header
         // At full the sheet covers the map and is the whole task: the top bar steps aside
         inert={!desktop && snap === 'full'}
         className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 px-3 transition-opacity duration-200 ${!desktop && snap === 'full' ? 'opacity-0' : ''}`}
@@ -543,13 +567,7 @@ export function App() {
             onShareSite={() => share({ title: t.share.siteTitle, text: t.share.siteText, url: `${window.location.origin}/` })}
           />
         </div>
-      </div>
-
-      {desktop && (
-        <div className="absolute right-3 bottom-10 z-10" style={{ marginRight: 'var(--safe-right)' }}>
-          <LocateButton status={geo.status} onClick={locate} />
-        </div>
-      )}
+      </header>
 
       <BottomSheet
         desktop={desktop}
@@ -563,7 +581,43 @@ export function App() {
         {body}
       </BottomSheet>
 
-      <AboutDialog ref={aboutRef} />
+      {mapMounted && (
+        <Suspense fallback={null}>
+          <MapView
+            ref={(handle) => {
+              mapRef.current = handle;
+              if (handle && pendingCamera.current) {
+                pendingCamera.current(handle);
+                pendingCamera.current = null;
+              }
+            }}
+            dark={theme.dark}
+            desktop={desktop}
+            geojson={ready?.geojson ?? null}
+            selected={selected && selectedPosition ? { id: selected.ADMId, position: selectedPosition } : null}
+            user={geo.position ? { position: geo.position, accuracy: geo.accuracy } : null}
+            padding={paddingFor(snap)}
+            onSelectBox={(id) => {
+              const box = ready?.byId.get(id);
+              if (box) openBox(box);
+            }}
+            onSelectGroup={(ids) => {
+              const boxes = ids.flatMap((id) => ready?.byId.get(id) ?? []);
+              if (boxes.length === 1) openBox(boxes[0]);
+              else if (boxes.length > 1) showScope({ kind: 'group', ids }, boxes);
+            }}
+            onViewChange={setView}
+          />
+        </Suspense>
+      )}
+
+      {desktop && (
+        <div className="absolute right-3 z-10" style={{ bottom: 'calc(2.5rem + var(--safe-bottom))', marginRight: 'var(--safe-right)' }}>
+          <LocateButton status={geo.status} onClick={locate} />
+        </div>
+      )}
+
+      <AboutDialog ref={aboutRef} returnFocusId={MENU_BUTTON_ID} />
 
       {/* Notices: under the top bar, clear of the menu and the map's (i) on phones, beside the panel
           on desktop. At full the sheet covers everything: prompts wait, and toasts move to the

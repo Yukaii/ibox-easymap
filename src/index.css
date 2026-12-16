@@ -19,7 +19,8 @@
   --surface: #f5f5f5;
   --line: #e5e5e5;
   --fg: #0a0a0a;
-  --fg-muted: #737373;
+  /* A shade darker than neutral-500 (#737373): 4.9:1 on --surface and the brand-tinted rows, not 4.3 */
+  --fg-muted: #6b6b6b;
 }
 
 .dark {
@@ -104,12 +105,16 @@ html.ios-pwa-scroll-nudge #root {
   overflow: hidden;
 }
 
-/* The menu popover hangs under its button in the top-right corner */
+/* The menu popover hangs under its button in the top-right corner, and scrolls when the screen is
+   shorter than it (a phone in landscape) */
 .app-menu {
   position: fixed;
   inset: auto;
   top: calc(var(--safe-top) + 3.75rem);
   right: calc(0.75rem + var(--safe-right));
+  max-height: calc(100dvh - var(--safe-top) - 3.75rem - var(--safe-bottom) - 0.75rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .app-menu:popover-open {
@@ -143,6 +148,12 @@ html.ios-pwa-scroll-nudge #root {
   right: var(--safe-right);
 }
 
+/* The attribution on desktop (and a phone in landscape): clear of the notch and the home indicator */
+.maplibregl-map .maplibregl-ctrl-bottom-right {
+  right: var(--safe-right);
+  bottom: var(--safe-bottom);
+}
+
 .maplibregl-ctrl-group {
   border-radius: 0.75rem;
   overflow: hidden;
@@ -174,7 +185,20 @@ html.ios-pwa-scroll-nudge #root {
   filter: invert(1);
 }
 
-.maplibregl-ctrl-attrib.maplibregl-compact {
+/* MapLibre opens a compact attribution by itself when its text arrives, and MapView closes it once
+   the map is idle. Until then the text stays hidden: painted, it would be the page's LCP. */
+.maplibregl-map:not([data-attribution-settled]) .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 2px 24px 2px 0;
+
+  & .maplibregl-ctrl-attrib-inner {
+    display: none;
+  }
+}
+
+/* Compact (i) on phones, the full credits line on desktop: the page's colours either way (MapLibre's
+   translucent white left dark mode's light links at 1:1) */
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
   background-color: var(--canvas);
   color: var(--fg);
 }

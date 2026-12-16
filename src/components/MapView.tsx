@@ -16,6 +16,8 @@ import { type Bounds, distanceMeters, type LngLat } from '../utils/geo';
 import { localizeMapLabels } from '../utils/mapLabels';
 import { mapLibreLocale } from '../utils/mapLocale';
 import { circlePolygon, mapStyleUrl, TAIWAN_VIEW } from '../utils/mapView';
+// With the map: this module is loaded lazily (App), so MapLibre's styles stay off the first paint too
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 // maplibre-gl v6 no longer inlines its worker; it must be bundled and registered explicitly.
 setWorkerUrl(maplibreWorkerUrl);
@@ -98,11 +100,15 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (!loaded || !map) return;
-    const collapse = () => collapseAttribution(map);
-    collapse();
-    map.once('idle', collapse);
+    collapseAttribution(map);
+    const settle = () => {
+      collapseAttribution(map);
+      // Until now CSS kept the auto-opened text from painting (it was the page's largest paint)
+      map.getContainer().dataset.attributionSettled = '';
+    };
+    map.once('idle', settle);
     return () => {
-      map.off('idle', collapse);
+      map.off('idle', settle);
     };
   }, [loaded, controlsBuild, desktop]);
 
@@ -120,19 +126,28 @@ export function MapView({
   }, [loaded, locale]);
 
   const [cursor, setCursor] = useState('auto');
+  /** The latest camera move asked for before the map loaded (a restored box, a first fix); run on load */
+  const pendingMove = useRef<((map: MapRef) => void) | null>(null);
+  const moveCamera = (move: (map: MapRef) => void) => {
+    const map = mapRef.current;
+    if (map && loaded) move(map);
+    else pendingMove.current = move;
+  };
 
   useImperativeHandle(ref, () => ({
     focus(position, { padding: p = padding, minZoom = BOX_ZOOM } = {}) {
-      const map = mapRef.current;
-      if (!map) return;
-      map.easeTo({ center: position, zoom: Math.max(map.getZoom(), minZoom), padding: p, duration: reducedMotion() ? 0 : 600 });
+      moveCamera((map) =>
+        map.easeTo({ center: position, zoom: Math.max(map.getZoom(), minZoom), padding: p, duration: reducedMotion() ? 0 : 600 }),
+      );
     },
     fit([southWest, northEast], p = padding) {
-      mapRef.current?.fitBounds([southWest, northEast], {
-        padding: { top: (p.top ?? 0) + 40, bottom: (p.bottom ?? 0) + 40, left: (p.left ?? 0) + 40, right: (p.right ?? 0) + 40 },
-        maxZoom: BOX_ZOOM,
-        duration: reducedMotion() ? 0 : 700,
-      });
+      moveCamera((map) =>
+        map.fitBounds([southWest, northEast], {
+          padding: { top: (p.top ?? 0) + 40, bottom: (p.bottom ?? 0) + 40, left: (p.left ?? 0) + 40, right: (p.right ?? 0) + 40 },
+          maxZoom: BOX_ZOOM,
+          duration: reducedMotion() ? 0 : 700,
+        }),
+      );
     },
   }));
 
@@ -198,7 +213,8 @@ export function MapView({
   const stroke = dark ? '#000000' : '#ffffff';
 
   return (
-    <section className="absolute inset-0" aria-label={t.map.label}>
+    // A plain box: MapLibre's canvas is the map's labelled region (a second "Map" landmark would be a duplicate)
+    <div className="absolute inset-0">
       <MapLibre
         ref={mapRef}
         initialViewState={
@@ -214,6 +230,9 @@ export function MapView({
         onMouseLeave={() => setCursor('auto')}
         cursor={cursor}
         onLoad={() => {
+          const map = mapRef.current;
+          if (map && pendingMove.current) pendingMove.current(map);
+          pendingMove.current = null;
           reportView();
           setLoaded(true);
         }}
@@ -298,7 +317,7 @@ export function MapView({
         {desktop && <NavigationControl key={`nav-${controlsBuild}`} position="top-right" showCompass={false} />}
         <AttributionControl key={`attrib-${controlsBuild}-${desktop}`} position={desktop ? 'bottom-right' : 'top-right'} compact />
       </MapLibre>
-    </section>
+    </div>
   );
 }
 

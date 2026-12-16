@@ -59,8 +59,13 @@ export function BottomSheet({
   const probeRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const [metrics, setMetrics] = useState({ container: 0, header: 0, safeTop: 0, safeBottom: 0 });
+  // A header taller than most of the sheet (a long box name at 200% zoom or large text) would leave
+  // its actions and the list below out of reach: then it scrolls with the rest instead of staying put
+  const tallHeader = metrics.container > 0 && metrics.header > (metrics.container - metrics.safeTop - 12) * 0.6;
 
-  // Measure the space the sheet lives in, its header and the safe areas
+  // Measure the space the sheet lives in, its header and the safe areas. The header element is a
+  // new one when it moves in or out of the scroller (tallHeader), so observe that one then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tallHeader swaps the element headerRef points at
   useEffect(() => {
     if (desktop) return;
     const sheet = sheetRef.current;
@@ -81,9 +86,10 @@ export function BottomSheet({
     observer.observe(headerEl);
     observer.observe(probe);
     return () => observer.disconnect();
-  }, [desktop]);
+  }, [desktop, tallHeader]);
 
-  const handleHeight = 20;
+  /** The handle button's height (h-6): 24px, the smallest target WCAG 2.5.8 allows */
+  const handleHeight = 24;
   const full = Math.max(0, metrics.container - metrics.safeTop - 12);
   const peek = Math.min(handleHeight + metrics.header + metrics.safeBottom + 8, full * 0.45);
   const half = Math.min(full, Math.max(peek + 96, Math.round(metrics.container * 0.5)));
@@ -219,8 +225,9 @@ export function BottomSheet({
     return (
       <section
         aria-label={t.sheet.label}
-        className="absolute top-3 bottom-3 left-3 z-20 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-canvas/95 shadow-xl backdrop-blur-md"
-        style={{ left: 'calc(0.75rem + var(--safe-left))' }}
+        className="absolute z-20 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-canvas/95 shadow-xl backdrop-blur-md"
+        // Safe areas count on a phone in landscape (the notch side, the home indicator)
+        style={{ top: 'calc(0.75rem + var(--safe-top))', bottom: 'calc(0.75rem + var(--safe-bottom))', left: 'calc(0.75rem + var(--safe-left))' }}
       >
         <div ref={headerRef} className="shrink-0">
           {header}
@@ -271,13 +278,15 @@ export function BottomSheet({
             step(-1);
           }
         }}
-        className="flex h-5 w-full shrink-0 cursor-grab touch-none items-center justify-center rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-inset active:cursor-grabbing"
+        className="flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-inset active:cursor-grabbing"
       >
         <span className="h-1 w-9 rounded-full bg-fg-muted/40" />
       </button>
-      <div ref={headerRef} className="shrink-0 touch-none">
-        {header}
-      </div>
+      {!tallHeader && (
+        <div ref={headerRef} className="shrink-0 touch-none">
+          {header}
+        </div>
+      )}
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overscroll-contain"
@@ -287,6 +296,7 @@ export function BottomSheet({
           paddingBottom: 'var(--safe-bottom)',
         }}
       >
+        {tallHeader && <div ref={headerRef}>{header}</div>}
         {children}
       </div>
       <div ref={probeRef} aria-hidden="true" className="pointer-events-none invisible absolute h-0 w-0 overflow-hidden">

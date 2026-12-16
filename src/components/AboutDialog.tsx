@@ -9,7 +9,7 @@ import { formatDataDate } from '../utils/dataDate';
  * A native modal <dialog>: focus trap, Escape and inert background come from the browser. A tap
  * on the backdrop (the dialog element itself, outside its padding box) closes it too.
  */
-export function AboutDialog({ ref }: { ref?: Ref<HTMLDialogElement> }) {
+export function AboutDialog({ ref, returnFocusId }: { ref?: Ref<HTMLDialogElement>; returnFocusId?: string }) {
   const { t } = useI18n();
   const innerRef = useRef<HTMLDialogElement>(null);
   const [updated, setUpdated] = useState<string | null>(null);
@@ -29,9 +29,25 @@ export function AboutDialog({ ref }: { ref?: Ref<HTMLDialogElement> }) {
     const onClick = (event: MouseEvent) => {
       if (event.target === dialog) dialog.close();
     };
+    // The browser puts focus back on whatever had it before the dialog opened: from the menu that's
+    // an item hidden by then, and in Safari (where a tapped button doesn't take focus) nothing, so
+    // focus stays on the closed dialog's button until the next rendering drops it. Either way, if
+    // focus is nowhere or still in the dialog, go back to the menu button.
+    const onClose = () => {
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (returnFocusId && (!active || active === document.body || dialog.contains(active))) {
+          document.getElementById(returnFocusId)?.focus();
+        }
+      }, 0);
+    };
     dialog.addEventListener('click', onClick);
-    return () => dialog.removeEventListener('click', onClick);
-  }, []);
+    dialog.addEventListener('close', onClose);
+    return () => {
+      dialog.removeEventListener('click', onClick);
+      dialog.removeEventListener('close', onClose);
+    };
+  }, [returnFocusId]);
 
   return (
     <dialog

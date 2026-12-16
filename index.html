@@ -9,6 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="i郵箱地圖" />
+    <!-- The map's style, sprites, fonts and tiles come from CARTO (src/utils/mapView.ts) -->
+    <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+    <link rel="preconnect" href="https://tiles.basemaps.cartocdn.com" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <meta name="msapplication-TileColor" content="#1bbabc" />
@@ -43,6 +46,12 @@
           for (var i = 0; i < metas.length; i++) metas[i].content = dark ? '#000000' : '#ffffff';
         } catch (e) {}
       })();
+      // The list needs the box data before anything else: start the download with the page, not after
+      // the app's script (src/api.ts takes it over). Not <link rel=preload>: Safari doesn't match it
+      // to the app's fetch and downloads the file twice.
+      window.__iboxBoxes = fetch('/ibox-boxes.json').catch(function () {
+        return null;
+      });
     </script>
   </head>
   <body>

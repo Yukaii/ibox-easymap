@@ -7,7 +7,6 @@ const box = (ADMName: string, country: string, city: string, address: string, ex
   ADMId: ADMName,
   ADMName,
   ADMLocation: '局屋內',
-  ADMAlias: ADMName,
   country,
   city,
   address,
@@ -16,7 +15,6 @@ const box = (ADMName: string, country: string, city: string, address: string, ex
   zip: '110',
   AllAddress: `${country}${city}${address}`,
   iBoxGeneration: 4,
-  GenerationText: '四代櫃',
   ...extra,
 });
 
