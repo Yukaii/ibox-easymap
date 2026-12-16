@@ -53,13 +53,17 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
+        // A stable identity for the installed app, whatever start_url becomes
+        id: '/',
         name: 'i郵箱地圖',
         short_name: 'i郵箱地圖',
         lang: 'zh-TW',
-        start_url: '.',
-        scope: '.',
+        dir: 'ltr',
+        start_url: '/',
+        scope: '/',
         display: 'standalone',
-        orientation: 'portrait-primary',
+        // No orientation lock: phones and tablets in landscape get the side panel layout
+        categories: ['navigation', 'utilities'],
         // Splash screen is the teal icon on teal; theme matches the page's light theme-color.
         background_color: '#1bbabc',
         theme_color: '#ffffff',
@@ -68,13 +72,20 @@ export default defineConfig({
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ]
+        ],
+        // Android's richer install sheet (narrow) and desktop Chrome's (wide). Taken from the app
+        // with mocked availability; not precached (globPatterns has no webp)
+        screenshots: [
+          { src: '/screenshots/narrow-list.webp', sizes: '824x1678', type: 'image/webp', form_factor: 'narrow', label: '附近的ｉ郵箱，依可用箱格排序' },
+          { src: '/screenshots/narrow-detail.webp', sizes: '824x1678', type: 'image/webp', form_factor: 'narrow', label: 'ｉ郵箱的即時可用箱格' },
+          { src: '/screenshots/wide-detail.webp', sizes: '1920x1200', type: 'image/webp', form_factor: 'wide', label: '地圖與ｉ郵箱的即時可用箱格' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-        // The share image and docs are never needed offline; the English box data (non-Chinese
+        // The share image, docs and install-sheet screenshots are never needed offline; the English box data (non-Chinese
         // locales only) is cached by the .json runtime rule below on first use
-        globIgnores: ['og-image.png', 'docs/**', 'i18n/**', ...STATIC_PAGE_ROOTS.map((root) => `${root}/**`)],
+        globIgnores: ['og-image.png', 'docs/**', 'i18n/**', 'screenshots/**', ...STATIC_PAGE_ROOTS.map((root) => `${root}/**`)],
         navigateFallbackDenylist: [new RegExp(`^/(?:${STATIC_PAGE_ROOTS.join('|')})(?:/|$)`), /^\/(?:sitemap\.xml|robots\.txt|llms\.txt)$/],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         runtimeCaching: [
