@@ -259,23 +259,31 @@ PR can turn it into per-locale message files without touching components.
 
 | File | Responsibility |
 | --- | --- |
-| `src/App.tsx` | AppShell: wires data, selection, location, theme; owns view state |
+| `src/App.tsx` | AppShell: wires data, selection, location, theme; owns view state and the camera |
 | `src/components/MapView.tsx` | MapLibre map, clusters, selected pin, you-are-here, camera API |
 | `src/components/BottomSheet.tsx` | Sheet with snaps, drag, momentum, handoff; side panel on desktop |
 | `src/components/SearchBar.tsx` | Combobox with area and box suggestions |
 | `src/components/BoxList.tsx` | Nearby list rows, skeletons, empty states |
-| `src/components/BoxDetail.tsx` | Detail card and actions |
+| `src/components/BoxDetail.tsx` | Detail header: name, place, distance, actions |
 | `src/components/AvailabilityList.tsx` | Per-size availability, loading/error/offline |
-| `src/components/TopBar.tsx`, `Menu.tsx`, `AboutDialog.tsx` | Brand chip, popover menu (theme, about, share), about |
-| `src/hooks/useBoxes.ts` | Load `ibox-boxes.json`, build the GeoJSON once |
+| `src/components/Menu.tsx`, `AboutDialog.tsx`, `LocateButton.tsx`, `Toast.tsx` | Popover menu (theme, about, share site), native `<dialog>`, locate, status toast. The brand chip lives in `App.tsx` |
+| `src/hooks/useBoxes.ts` | Load `ibox-boxes.json`, index by id, build the GeoJSON once (with a per-spot count) |
 | `src/hooks/useGeolocation.ts` | Permission state, locate on demand, watch while located |
 | `src/hooks/useAvailability.ts` | Fetch per box, refresh, fetched-at, offline |
 | `src/hooks/useTheme.ts` | system/light/dark, `.dark` class, `theme-color` |
 | `src/hooks/useVisibleViewportHeight.ts`, `useIosPwaBlurWorkaround.ts`, `useMediaQuery.ts` | Platform glue |
-| `src/utils/geo.ts` | Haversine, nearest-first, distance formatting (tested) |
+| `src/utils/geo.ts` | Coordinates, bounds, haversine, nearest-first, distance rounding (tested) |
 | `src/utils/search.ts` | Normalisation (台/臺, full-width), matching, suggestions (tested) |
-| `src/utils/sizes.ts` | Locker size names, order, cm formatting (tested) |
-| `src/utils/links.ts`, `selection.ts`, `theme.ts` | Directions/share URLs, session state, theme preference (tested) |
+| `src/utils/boxSize.ts` | Locker size names, order, cm formatting, fill level (tested) |
+| `src/utils/links.ts`, `selection.ts`, `theme.ts`, `sheet.ts`, `mapView.ts`, `box.ts`, `share.ts` | Directions/share URLs, session state, theme preference, snap physics, map style and accuracy ring, box helpers, Web Share fallback (tested where pure) |
+
+### Boxes at the same spot
+
+Several post offices have two to five lockers at identical coordinates (學甲郵局 A–D, 左營郵局
+A–C…). They used to stay a "2" cluster at every zoom and couldn't be opened. Now each dot
+carries how many boxes share its spot (drawn as a count badge), a tap on it lists them all in the
+sheet, and so does a tap on a cluster at the maximum cluster zoom or one whose leaves all sit
+within 5 m.
 
 ### Deferred to later PRs (with the seams left for them)
 
@@ -288,3 +296,20 @@ PR can turn it into per-locale message files without touching components.
   view.
 - **Install card for iOS and in-app browsers** (as in the sibling app): the current Android-only
   prompt stays, moved to the top.
+
+## After
+
+Same viewports, headless Chromium with touch emulation and a fixed location in 信義區.
+
+| First open (not located) | Located: nearby list | Box detail |
+| --- | --- | --- |
+| ![](mobile-first/after-375-initial.png) | ![](mobile-first/after-390-nearby.png) | ![](mobile-first/after-375-detail.png) |
+
+| Search suggestions (dark, keyboard up) | Detail (dark) | Same-spot group |
+| --- | --- | --- |
+| ![](mobile-first/after-375-search-dark.png) | ![](mobile-first/after-390-detail-dark.png) | ![](mobile-first/after-375-same-spot.png) |
+
+![Desktop, 1280×800](mobile-first/after-1280-desktop.jpg)
+
+Taps to the answer, from a cold start: one (locate) plus the permission prompt; zero when
+the permission is already granted. One tap opens a box, back returns to the list where it was.
