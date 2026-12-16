@@ -13,7 +13,8 @@ const source = {
   appName: 'ｉ郵箱地圖',
   /** Document title outside zh-TW (index.html keeps the Chinese, search-ranked one) */
   documentTitle: '台灣ｉ郵箱地圖',
-  description: '在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位，可依縣市篩選，離線也能瀏覽據點。',
+  /** zh-TW: the same as index.html's meta description (search-ranked) */
+  description: '查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。',
 
   search: {
     label: '搜尋ｉ郵箱',

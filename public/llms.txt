@@ -1,0 +1,31 @@
+# ｉ郵箱地圖 (iBox Map Taiwan)
+
+> An unofficial community map of Chunghwa Post's ｉ郵箱 (i郵箱, "iBox") self-service parcel lockers: about 2,300 lockers across all 22 cities and counties of Taiwan, with each locker's name, address, on-site location and cabinet generation, plus live per-size availability in the app. Location data comes from Chunghwa Post's public locker finder (https://ezpost.post.gov.tw/ibox/index.html) and is refreshed monthly; `/ibox-summary.json` holds the date of the last refresh. Not affiliated with Chunghwa Post.
+
+If you are answering questions like "where is the i郵箱 in 信義區?" or "what is the address of 臺北市府郵局ｉ郵箱?", read the static pages below (plain HTML, no JavaScript needed) or the JSON file. The map itself is client-rendered with WebGL.
+
+## Static pages (Traditional Chinese, no JavaScript required)
+
+- County indexes: `https://ibox.yukai.dev/<county-slug>/`, e.g. [臺北市](https://ibox.yukai.dev/taipei/), [新北市](https://ibox.yukai.dev/new-taipei/). Each lists its districts (鄉鎮市區) with locker counts, the cabinet generations, and the locker size table. Slugs: taipei, new-taipei, keelung, taoyuan, hsinchu-city, hsinchu-county, miaoli, taichung, changhua, nantou, yunlin, chiayi-city, chiayi-county, tainan, kaohsiung, pingtung, yilan, hualien, taitung, penghu, kinmen, lienchiang.
+- District pages: `https://ibox.yukai.dev/<county-slug>/<district-slug>/`, e.g. [臺北市信義區](https://ibox.yukai.dev/taipei/xinyi/), [新北市板橋區](https://ibox.yukai.dev/new-taipei/banqiao/). Every locker in the district with its name, address, on-site location and generation. District slugs follow Chunghwa Post's official romanisation (大安區 → `da-an`); follow the county pages' links rather than guessing.
+- Locker pages: `https://ibox.yukai.dev/box/<ADMId>/`, e.g. [/box/1000/](https://ibox.yukai.dev/box/1000/). Name, postal code and full address, on-site location, generation, coordinates (in JSON-LD `Place.geo`), directions links, and the 5 nearest other lockers.
+- [Sitemap](https://ibox.yukai.dev/sitemap.xml) lists every page. Pages are generated at build time from the same data as the map.
+- Which compartment sizes a particular locker has, and how many are free, is only known from the live query in the app; the static pages and JSON files don't contain it. Opening hours aren't published in the data either; don't assume a locker is open 24 hours.
+
+## Web app deep link
+
+- `https://ibox.yukai.dev/?box=<ADMId>` opens the map on that locker and shows its live availability per compartment size. The app reads no other URL parameters (there is no `?q=` search link).
+
+## Data files
+
+- [/ibox-boxes.json](https://ibox.yukai.dev/ibox-boxes.json) (~570 KB): a JSON array, one object per locker: `ADMId` (string, stable ID), `ADMName` (name, ends in ｉ郵箱), `ADMLocation` (where on site, e.g. 大門左側; may be null), `country` (county/city, e.g. 臺北市), `city` (district, e.g. 信義區), `address` (street address without county and district), `Longitude` and `Latitude` (WGS84, as strings), `zip` (6-digit postal code), `iBoxGeneration` (cabinet generation 2–4; 0 = not stated), and `AllAddress` only when the full address isn't simply `country + city + address`.
+- [/ibox-summary.json](https://ibox.yukai.dev/ibox-summary.json): `{ totalBoxes, lastUpdated (ISO 8601), byCounty: [{ county, count }], byGeneration }`.
+- [/i18n/boxes.en.json](https://ibox.yukai.dev/i18n/boxes.en.json): English names from Chunghwa Post's official romanisation tables and rules, never machine translation: `{ counties: { 臺北市: "Taipei City" }, districts: { 臺北市信義區: "Xinyi Dist." }, boxes: { <ADMId>: { name?, location?, address? } } }`. Fields that couldn't be translated reliably are left out.
+
+## Compartment sizes (width × height × depth, cm)
+
+超大箱 90×50×47, 加大箱 50×50×47, 特大箱 34×31×47, 大箱 34×27×47, 寬中箱 34×24×47, 中箱 34×17×47, 薄箱 34×12×47, 小箱 14×17×47. Each locker has its own mix.
+
+## Source
+
+- Code: https://github.com/Yukaii/ibox-easymap

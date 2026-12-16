@@ -3,6 +3,12 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { COUNTY_SLUGS } from './scripts/seo/slugs';
+
+// The static pages scripts/prerender.ts writes after the build: /box/<id>/ and /<county>/…
+// (~2,700 of them). Navigations there must reach the server, not the SPA shell, and they stay
+// out of the precache.
+const STATIC_PAGE_ROOTS = ['box', ...Object.values(COUNTY_SLUGS)];
 
 // React Compiler (stable Babel build) memoizes components and hooks at build time.
 // It needs Babel 7: babel-plugin-react-compiler 1.0 mis-parses Babel 8's AST, so @babel/core
@@ -68,7 +74,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
         // The share image and docs are never needed offline; the English box data (non-Chinese
         // locales only) is cached by the .json runtime rule below on first use
-        globIgnores: ['og-image.png', 'docs/**', 'i18n/**'],
+        globIgnores: ['og-image.png', 'docs/**', 'i18n/**', ...STATIC_PAGE_ROOTS.map((root) => `${root}/**`)],
+        navigateFallbackDenylist: [new RegExp(`^/(?:${STATIC_PAGE_ROOTS.join('|')})(?:/|$)`), /^\/(?:sitemap\.xml|robots\.txt|llms\.txt)$/],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         runtimeCaching: [
           {
