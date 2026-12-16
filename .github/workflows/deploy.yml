@@ -54,6 +54,8 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
+          # Ship dist/.well-known/ (ai-catalog.json); the action drops dotfiles by default
+          include-hidden-files: true
 
   deploy:
     environment:

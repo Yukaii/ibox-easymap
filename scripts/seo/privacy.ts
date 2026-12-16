@@ -4,7 +4,8 @@
  * Every statement here was checked against the code when it was written. Any change to analytics
  * events or their parameters (src/utils/analytics.ts), URL parameters (GA records every
  * `replaceState` URL as a page view), storage keys, third-party hosts or the availability proxy
- * must update this page and PRIVACY_UPDATED in the same change. Plain HTML through the static
+ * must update this page and PRIVACY_UPDATED in the same change, and so does any change to what the
+ * MCP Worker (workers/mcp/) receives, logs, caches or passes on. Plain HTML through the static
  * pages' shell: no analytics (headSnippet skips it), no JavaScript besides the theme.
  */
 import { EVENTS, type EventName } from '../../src/utils/analytics';
@@ -15,6 +16,8 @@ export { PRIVACY_PATH };
 export const PRIVACY_UPDATED = '2026-12-16';
 
 const REPO = 'https://github.com/Yukaii/ibox-easymap';
+/** The MCP server's guide (the MCP section of llms.txt) */
+const MCP_GUIDE = `${ORIGIN}/llms.txt`;
 /** Privacy questions and deletion requests (already published on the sibling site's policy) */
 export const PRIVACY_EMAIL = 'privacy@yukai.dev';
 
@@ -120,6 +123,17 @@ ${eventList('zh')}
 </ul>
 </section>
 
+<section aria-labelledby="zh-mcp">
+<h2 id="zh-mcp">給 AI 助理用的 MCP 伺服器（mcp.ibox.yukai.dev）</h2>
+<p>本站另有一個唯讀的 ${a(MCP_GUIDE, 'MCP 伺服器')}（架設在 Cloudflare Workers），讓 AI 助理幫你找附近的 i郵箱和查即時空格。只有在你使用的 AI 助理連上它時才會用到，瀏覽本站不會。</p>
+<ul>
+<li><strong>它收到的內容：</strong>AI 助理呼叫工具時傳來的參數，例如一組座標、一段地址或地名、搜尋文字、i郵箱編號和箱格大小，以及網路連線一定會帶的 IP 位址和連線資訊。這些參數由 AI 助理決定，可能來自你的對話。</li>
+<li><strong>不記錄、不保存：</strong>程式不寫任何紀錄，Cloudflare 的 Workers 紀錄功能也已關閉；不保存查詢內容，也沒有使用統計或 Cookie。為了限制每個連線的請求次數，會用 IP 位址算出一段截短的雜湊值交給 Cloudflare 的限流計數器，IP 位址本身不會被保存或傳出。</li>
+<li><strong>快取與轉問中華郵政：</strong>i郵箱資料從本站下載，在 Cloudflare 暫存 1 小時。查即時空格時，它只把 i郵箱的編號，或它們所在的縣市和鄉鎮市區，轉給中華郵政（ezpost.post.gov.tw），不含座標、地址、搜尋文字或你的 IP 位址；答案在 Cloudflare 暫存 60 秒，不分使用者共用。</li>
+<li>它回傳的本站連結帶有 ${code('utm_source=mcp')}，點開後 Google Analytics 會依上面的說明記錄這次造訪來自 AI 助理。</li>
+</ul>
+</section>
+
 <section aria-labelledby="zh-local">
 <h2 id="zh-local">只存在你裝置上的資料</h2>
 <p>下列資料存在瀏覽器的儲存空間（localStorage），不會傳到任何伺服器：</p>
@@ -186,6 +200,17 @@ ${eventList('en')}
 <li><strong>Live availability (ibox-api.yukai.dev, on Cloudflare Workers):</strong> when you open a locker or choose a size, your browser asks it for those lockers' free compartments, and it asks Chunghwa Post (ezpost.post.gov.tw) in turn. The request holds only the lockers' IDs, or the county and district they are in, never your location. Only that is passed on to Chunghwa Post, without your IP address or browser details, and the site's code doesn't store these requests.</li>
 <li><strong>Google Maps and Apple Maps</strong> open only when you tap directions. The link holds the locker's location and name, not yours.</li>
 <li><strong>Links you share:</strong> a shared locker link contains its ID, which the recipient and the app you send it with can see.</li>
+</ul>
+</section>
+
+<section aria-labelledby="en-mcp">
+<h2 id="en-mcp">The MCP server for AI assistants (mcp.ibox.yukai.dev)</h2>
+<p>The site also runs a read-only ${a(MCP_GUIDE, 'MCP server')} (on Cloudflare Workers) that AI assistants can use to find nearby lockers and check live availability. It is used only when an AI assistant you use connects to it, never when you browse the site.</p>
+<ul>
+<li><strong>What it receives:</strong> the arguments of each tool call, such as a pair of coordinates, an address or place name, search text, locker IDs and a size, plus the IP address and connection details every request carries. The assistant chooses the arguments, and they may come from your conversation.</li>
+<li><strong>Nothing logged or stored:</strong> the code writes no logs and Cloudflare's Workers logging is turned off; queries are not stored, and there are no analytics or cookies. To limit how often each connection can call it, a truncated hash of the IP address is passed to Cloudflare's rate-limit counters; the IP address itself is not stored or passed on.</li>
+<li><strong>Cache and Chunghwa Post:</strong> the locker data is downloaded from this site and kept for an hour at Cloudflare. For live availability it passes only locker IDs, or the county and district they are in, to Chunghwa Post (ezpost.post.gov.tw), never coordinates, addresses, search text or your IP address; answers are kept for 60 seconds at Cloudflare and shared by everyone.</li>
+<li>Links to this site in its answers carry ${code('utm_source=mcp')}, so if you open one, Google Analytics records (as described above) that the visit came from an AI assistant.</li>
 </ul>
 </section>
 
