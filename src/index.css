@@ -2,6 +2,42 @@
 
 @variant dark (&:is(.dark *));
 
+/* Brand palette (see docs/brand/README.md). The teal is the locker colour used for the
+   map markers and the logo. Use brand for graphics and fills only: it is 2.4:1 on white,
+   so text and small icons on light surfaces take brand-strong (4.8:1) instead.
+   `static` emits the variables even before a utility uses them, so plain CSS can too. */
+@theme static {
+  --color-brand: #1bbabc;
+  --color-brand-strong: #0b7f81;
+  --color-brand-ink: #0b4546;
+}
+
+/* Neutrals for the app chrome, switching with the .dark class on <html>.
+   Values match the neutral-* scale the UI already uses. */
+:root {
+  --canvas: #ffffff;
+  --surface: #f5f5f5;
+  --line: #e5e5e5;
+  --fg: #0a0a0a;
+  --fg-muted: #737373;
+}
+
+.dark {
+  --canvas: #000000;
+  --surface: #171717;
+  --line: #262626;
+  --fg: #fafafa;
+  --fg-muted: #a3a3a3;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+}
+
 html, body, #root {
   height: 100%;
   width: 100%;
