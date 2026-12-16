@@ -15,6 +15,7 @@
 - ⭐ 常用 i郵箱：加星號後置頂顯示（只存在瀏覽器裡）
 - 🌙 深色模式支援
 - 📱 行動裝置優先的底部面板設計，可安裝為 PWA
+- 🔎 每個縣市、鄉鎮區與每座 i郵箱都有免 JavaScript 的靜態頁面（例如 [/taipei/xinyi/](https://ibox.yukai.dev/taipei/xinyi/)），附 sitemap 與 [llms.txt](https://ibox.yukai.dev/llms.txt)，方便搜尋引擎與 AI 助理找到
 
 ## Tech Stack
 
@@ -44,7 +45,7 @@ bun dev
 | Command | Description |
 |---------|-------------|
 | `bun dev` | 啟動開發伺服器 |
-| `bun run build` | 建置生產版本（需先 `bun run dump-data`） |
+| `bun run build` | 建置生產版本並產生靜態 SEO 頁面與 sitemap（需先 `bun run dump-data`） |
 | `bun run typecheck` / `lint` / `test` | 型別檢查、Biome lint、單元測試 |
 | `bun run crawl` | 爬取 i郵箱資料 |
 | `bun run update-data` | 更新據點資料 |
