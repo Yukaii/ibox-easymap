@@ -1,0 +1,56 @@
+import type { BoxSize } from '../types';
+
+/** Locker sizes as `Width x High x Deep` in millimetres, largest first, with Chunghwa Post's names. */
+const KNOWN_SIZES = [
+  ['900x500x470', '超大箱'],
+  ['500x500x470', '加大箱'],
+  ['340x310x470', '特大箱'],
+  ['340x270x470', '大箱'],
+  ['340x240x470', '寬中箱'],
+  ['340x170x470', '中箱'],
+  ['340x120x470', '薄箱'],
+  ['140x170x470', '小箱'],
+] as const;
+
+const SIZE_ORDER = new Map<string, number>(KNOWN_SIZES.map(([key], index) => [key, index]));
+const SIZE_LABELS = new Map<string, string>(KNOWN_SIZES);
+
+type Dimensions = Pick<BoxSize, 'Width' | 'High' | 'Deep'>;
+
+export const sizeKey = (size: Dimensions) => `${size.Width}x${size.High}x${size.Deep}`;
+
+/** The size's name (e.g. 中箱), or undefined for a size we don't know. */
+export const getSizeLabel = (size: Dimensions): string | undefined => SIZE_LABELS.get(sizeKey(size));
+
+/** Millimetres to centimetres, dropping a trailing `.0`. */
+export function formatDimensionCm(mm: number): string {
+  const cm = mm / 10;
+  return Number.isInteger(cm) ? cm.toString() : cm.toFixed(1);
+}
+
+/** `W×H×D` in centimetres, e.g. `34×17×47`. */
+export const formatSizeCm = (size: Dimensions) =>
+  `${formatDimensionCm(size.Width)}×${formatDimensionCm(size.High)}×${formatDimensionCm(size.Deep)}`;
+
+/** Known sizes in catalogue order (largest first), then unknown sizes by volume, largest first. Doesn't mutate. */
+export function sortBySize<T extends Dimensions>(sizes: readonly T[]): T[] {
+  return [...sizes].sort((a, b) => {
+    const orderA = SIZE_ORDER.get(sizeKey(a));
+    const orderB = SIZE_ORDER.get(sizeKey(b));
+    if (orderA !== undefined && orderB !== undefined) return orderA - orderB;
+    if (orderA !== undefined) return -1;
+    if (orderB !== undefined) return 1;
+    return b.Width * b.High * b.Deep - a.Width * a.High * a.Deep;
+  });
+}
+
+/** Free and total compartments across all sizes. */
+export function totalAvailability(sizes: readonly Pick<BoxSize, 'FreeCount' | 'TotalCount'>[]) {
+  let free = 0;
+  let total = 0;
+  for (const size of sizes) {
+    free += size.FreeCount;
+    total += size.TotalCount;
+  }
+  return { free, total };
+}

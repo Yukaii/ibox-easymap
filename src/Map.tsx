@@ -1,63 +1,24 @@
 import { useRef, useState, useMemo, useCallback, useEffect } from 'react';
-import MapLibre, { Source, Layer, Popup, NavigationControl, GeolocateControl } from 'react-map-gl/maplibre';
-import type { MapRef } from 'react-map-gl';
-import type { CircleLayer } from 'maplibre-gl';
+import MapLibre, {
+  Source,
+  Layer,
+  Popup,
+  NavigationControl,
+  GeolocateControl,
+  type MapRef,
+  type MapLayerMouseEvent,
+  type CircleLayerSpecification,
+} from 'react-map-gl/maplibre';
+import { setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import type { FeatureCollection, Point } from 'geojson';
 import type { IBoxBoxLocation, BoxSize } from './types';
-import { Navigation, Package, Loader2, ExternalLink, X } from 'lucide-react';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import { Navigation, Package, LoaderCircle, ExternalLink, X } from 'lucide-react';
+import { formatSizeCm, getSizeLabel, sizeKey, sortBySize, totalAvailability } from './utils/boxSize';
+import { boundsOf, boxLngLat, type LngLat } from './utils/geo';
 
-const SIZE_ORDER_MAP: Record<string, number> = {
-  '900x500x470': 0,
-  '500x500x470': 1,
-  '340x310x470': 2,
-  '340x270x470': 3,
-  '340x240x470': 4,
-  '340x170x470': 5,
-  '340x120x470': 6,
-  '140x170x470': 7,
-};
-
-const SIZE_LABELS: Record<string, string> = {
-  '900x500x470': '超大箱',
-  '500x500x470': '加大箱',
-  '340x310x470': '特大箱',
-  '340x270x470': '大箱',
-  '340x240x470': '寬中箱',
-  '340x170x470': '中箱',
-  '340x120x470': '薄箱',
-  '140x170x470': '小箱',
-};
-
-const sizeKey = (size: BoxSize) => `${size.Width}x${size.High}x${size.Deep}`;
-
-const formatDimensionCm = (value: number) => {
-  const cmValue = value / 10;
-  return Number.isInteger(cmValue) ? cmValue.toString() : cmValue.toFixed(1);
-};
-
-const formatSizeCm = (size: BoxSize) => 
-  `${formatDimensionCm(size.Width)}×${formatDimensionCm(size.High)}×${formatDimensionCm(size.Deep)}`;
-
-function sortAvailabilityBySize(sizes: BoxSize[]) {
-  return [...sizes].sort((a, b) => {
-    const keyA = sizeKey(a);
-    const keyB = sizeKey(b);
-    const orderA = SIZE_ORDER_MAP[keyA];
-    const orderB = SIZE_ORDER_MAP[keyB];
-
-    if (orderA !== undefined && orderB !== undefined) {
-      return orderA - orderB;
-    }
-    if (orderA !== undefined) return -1;
-    if (orderB !== undefined) return 1;
-
-    const volumeA = a.Width * a.High * a.Deep;
-    const volumeB = b.Width * b.High * b.Deep;
-    return volumeB - volumeA;
-  });
-}
-
-const getSizeLabel = (size: BoxSize) => SIZE_LABELS[sizeKey(size)];
+// maplibre-gl v6 no longer inlines its worker; it must be bundled and registered explicitly.
+setWorkerUrl(maplibreWorkerUrl);
 
 interface MapComponentProps {
   boxes: IBoxBoxLocation[];
@@ -74,28 +35,29 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
   const [cursor, setCursor] = useState<string>('auto');
   const [mapReady, setMapReady] = useState(false);
 
-  // Convert boxes to GeoJSON
-  const geojson = useMemo(() => ({
-    type: 'FeatureCollection' as const,
-    features: boxes.map((box) => ({
-      type: 'Feature' as const,
-      geometry: {
-        type: 'Point' as const,
-        coordinates: [parseFloat(box.Longitude), parseFloat(box.Latitude)],
-      },
-      properties: {
-        id: box.ADMId,
-        name: box.ADMName,
-        location: box.ADMLocation,
-        address: box.AllAddress,
-        generation: box.GenerationText,
-        country: box.country,
-      },
-    })),
+  // Convert boxes to GeoJSON, skipping any with unusable coordinates
+  const geojson = useMemo<FeatureCollection<Point>>(() => ({
+    type: 'FeatureCollection',
+    features: boxes.flatMap((box) => {
+      const coordinates = boxLngLat(box);
+      if (!coordinates) return [];
+      return [{
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates },
+        properties: {
+          id: box.ADMId,
+          name: box.ADMName,
+          location: box.ADMLocation,
+          address: box.AllAddress,
+          generation: box.GenerationText,
+          country: box.country,
+        },
+      }];
+    }),
   }), [boxes]);
 
   // Cluster layer styles - using i郵箱 teal colors
-  const clusterLayer: CircleLayer = useMemo(() => ({
+  const clusterLayer: CircleLayerSpecification = useMemo(() => ({
     id: 'clusters',
     type: 'circle',
     source: 'ibox-boxes',
@@ -110,7 +72,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
   }), [darkMode]);
 
   // Unclustered point layer - using i郵箱 teal
-  const unclusteredPointLayer: CircleLayer = useMemo(() => ({
+  const unclusteredPointLayer: CircleLayerSpecification = useMemo(() => ({
     id: 'unclustered-point',
     type: 'circle',
     source: 'ibox-boxes',
@@ -124,29 +86,23 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
     },
   }), [darkMode]);
 
-  const handleMapClick = useCallback(async (event: any) => {
-    const features = event.features;
-    if (!features || features.length === 0) {
+  const handleMapClick = useCallback(async (event: MapLayerMouseEvent) => {
+    const feature = event.features?.[0];
+    if (!feature) {
       setPopupInfo(null);
       setAvailability(null);
       return;
     }
 
-    const feature = features[0];
-
-    // Handle cluster click
-    if (feature.layer.id === 'clusters') {
-      const clusterId = feature.properties.cluster_id;
-      const source: any = mapRef.current?.getMap().getSource('ibox-boxes');
-
-      source.getClusterExpansionZoom(clusterId, (err: any, zoom: number) => {
-        if (err) return;
-        mapRef.current?.flyTo({
-          center: feature.geometry.coordinates,
-          zoom: zoom,
-          duration: 500,
-        });
-      });
+    // Handle cluster click: zoom to where the cluster splits apart
+    if (feature.layer.id === 'clusters' && feature.geometry.type === 'Point') {
+      const center = feature.geometry.coordinates as LngLat;
+      const source = mapRef.current?.getSource('ibox-boxes') as GeoJSONSource | undefined;
+      source?.getClusterExpansionZoom(feature.properties.cluster_id).then(
+        (zoom) => mapRef.current?.flyTo({ center, zoom, duration: 500 }),
+        (error: unknown) => console.error('Failed to expand cluster:', error),
+      );
+      return;
     }
 
     // Handle point click
@@ -158,15 +114,12 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
         setLoadingAvailability(true);
         
         // Fetch real-time availability
-        try {
-          const result = await onFetchAvailability(box.ADMId, box.country);
-          setAvailability(result ? sortAvailabilityBySize(result) : null);
-        } catch (error) {
+        const result = await onFetchAvailability(box.ADMId, box.country).catch((error: unknown) => {
           console.error('Failed to fetch availability:', error);
-        } finally {
-          setLoadingAvailability(false);
-        }
-
+          return null;
+        });
+        setAvailability(result ? sortBySize(result) : null);
+        setLoadingAvailability(false);
       }
     }
   }, [boxes, onFetchAvailability]);
@@ -181,23 +134,16 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
   const onMouseLeave = () => setCursor('auto');
 
   // Calculate total availability
-  const totalFree = availability?.reduce((sum, info) => sum + info.FreeCount, 0) ?? 0;
-  const totalBoxes = availability?.reduce((sum, info) => sum + info.TotalCount, 0) ?? 0;
+  const { free: totalFree, total: totalBoxes } = totalAvailability(availability ?? []);
 
   const fitToFilteredBoxes = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const coords = boxes
-      .map((box) => [parseFloat(box.Longitude), parseFloat(box.Latitude)] as const)
-      .filter(([lng, lat]) =>
-        Number.isFinite(lng) &&
-        Number.isFinite(lat) &&
-        Math.abs(lat) <= 90 &&
-        Math.abs(lng) <= 180
-      );
+    const coords = boxes.map(boxLngLat).filter((coord): coord is LngLat => coord !== null);
+    const bounds = boundsOf(coords);
 
-    if (coords.length === 0) {
+    if (!bounds) {
       map.flyTo({ center: [121.0, 23.5], zoom: 7, duration: 500 });
       return;
     }
@@ -207,13 +153,6 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
       return;
     }
 
-    const lngs = coords.map(([lng]) => lng);
-    const lats = coords.map(([, lat]) => lat);
-    const bounds: [[number, number], [number, number]] = [
-      [Math.min(...lngs), Math.min(...lats)],
-      [Math.max(...lngs), Math.max(...lats)],
-    ];
-
     map.fitBounds(bounds, {
       padding: { top: 80, bottom: 200, left: 80, right: 80 },
       duration: 700,
@@ -221,6 +160,8 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
     });
   }, [boxes]);
 
+  // fitSignal is how the parent asks for a re-fit, so it's a dependency even though the body doesn't read it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fitSignal is a trigger
   useEffect(() => {
     if (!mapReady) return;
     fitToFilteredBoxes();
@@ -250,7 +191,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
         <Source
           id="ibox-boxes"
           type="geojson"
-          data={geojson as any}
+          data={geojson}
           cluster={true}
           clusterMaxZoom={14}
           clusterRadius={50}
@@ -330,7 +271,7 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
                     箱格可用數量
                   </p>
                   {loadingAvailability ? (
-                    <Loader2 className="h-3 w-3 animate-spin text-neutral-400" />
+                    <LoaderCircle className="h-3 w-3 animate-spin text-neutral-400" />
                   ) : availability ? (
                     <span className={`text-xs font-medium ${
                       totalFree > 10 ? 'text-green-600 dark:text-green-400' :
@@ -344,19 +285,19 @@ export default function MapComponent({ boxes, darkMode, onFetchAvailability, fit
                 
                 {loadingAvailability ? (
                   <div className="flex items-center justify-center py-4">
-                    <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+                    <LoaderCircle className="h-5 w-5 animate-spin text-teal-600" />
                     <span className="ml-2 text-xs text-neutral-500">查詢中...</span>
                   </div>
                 ) : availability ? (
                   <div className="space-y-1.5">
-                    {availability.map((sizeInfo, idx) => {
+                    {availability.map((sizeInfo) => {
                       const available = sizeInfo.FreeCount;
                       const total = sizeInfo.TotalCount;
                       const percentage = total > 0 ? (available / total) * 100 : 0;
                       const sizeLabel = getSizeLabel(sizeInfo);
                       
                       return (
-                        <div key={idx} className="flex items-center justify-between text-xs">
+                        <div key={sizeKey(sizeInfo)} className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
                             {sizeLabel && (
                               <span className="inline-flex items-center rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">

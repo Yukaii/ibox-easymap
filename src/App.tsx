@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import Map from './Map';
+import BoxMap from './Map';
 import type { IBoxBoxLocation } from './types';
-import { fetchBoxAvailability } from './api';
+import { fetchBoxAvailability, fetchBoxLocations } from './api';
 import { Logo } from './Logo';
-import { Search, Moon, Sun, Info, X, MapPin, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Filter } from 'lucide-react';
-import './index.css';
+import { Search, Moon, Sun, Info, X, MapPin, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Funnel } from 'lucide-react';
+import { ALL, filterBoxes, listCounties, listRegions } from './utils/filterBoxes';
 
 export function App() {
   const [boxes, setBoxes] = useState<IBoxBoxLocation[]>([]);
@@ -18,26 +18,19 @@ export function App() {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [showInfo, setShowInfo] = useState(false);
-  const [selectedCounty, setSelectedCounty] = useState<string>('all');
-  const [selectedRegion, setSelectedRegion] = useState<string>('all');
+  const [selectedCounty, setSelectedCounty] = useState<string>(ALL);
+  const [selectedRegion, setSelectedRegion] = useState<string>(ALL);
   const [counties, setCounties] = useState<string[]>([]);
   const [skipNextFit, setSkipNextFit] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  const regions = useMemo(() => {
-    if (selectedCounty === 'all') return [];
-    return [...new Set(
-      boxes
-        .filter((box) => box.country === selectedCounty)
-        .map((box) => box.city)
-    )].sort();
-  }, [boxes, selectedCounty]);
+  const regions = useMemo(() => listRegions(boxes, selectedCounty), [boxes, selectedCounty]);
 
   const clearFilters = () => {
     setSkipNextFit(true);
-    setSelectedCounty('all');
-    setSelectedRegion('all');
+    setSelectedCounty(ALL);
+    setSelectedRegion(ALL);
     setSearchTerm('');
   };
 
@@ -48,58 +41,23 @@ export function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const response = await fetch('/ibox-boxes.json');
-        if (!response.ok) throw new Error('Failed to load data');
-        const data: IBoxBoxLocation[] = await response.json();
+    fetchBoxLocations().then(
+      (data) => {
         setBoxes(data);
         setFilteredBoxes(data);
-        
-        // Extract unique counties
-        const uniqueCounties = [...new Set(data.map(box => box.country))].sort();
-        setCounties(uniqueCounties);
-        
+        setCounties(listCounties(data));
         setLoading(false);
-      } catch (err) {
+      },
+      (err: unknown) => {
         setError('無法載入ｉ郵箱資料，請稍後再試');
         console.error(err);
         setLoading(false);
-      }
-    }
-    loadData();
+      },
+    );
   }, []);
 
   useEffect(() => {
-    setSelectedRegion('all');
-  }, [selectedCounty]);
-
-  useEffect(() => {
-    let filtered = boxes;
-    
-    // Filter by county
-    if (selectedCounty !== 'all') {
-      filtered = filtered.filter(box => box.country === selectedCounty);
-    }
-
-    // Filter by region (town/city)
-    if (selectedRegion !== 'all') {
-      filtered = filtered.filter(box => box.city === selectedRegion);
-    }
-    
-    // Filter by search term
-    if (searchTerm) {
-      const search = searchTerm.toLowerCase();
-      filtered = filtered.filter((box) =>
-        box.ADMName.toLowerCase().includes(search) ||
-        box.country.toLowerCase().includes(search) ||
-        box.city.toLowerCase().includes(search) ||
-        box.address.toLowerCase().includes(search) ||
-        box.AllAddress.toLowerCase().includes(search)
-      );
-    }
-    
-    setFilteredBoxes(filtered);
+    setFilteredBoxes(filterBoxes(boxes, { county: selectedCounty, region: selectedRegion, search: searchTerm }));
 
     if (skipNextFit) {
       setSkipNextFit(false);
@@ -141,6 +99,7 @@ export function App() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors sm:hidden ${
               isMobileFiltersOpen
@@ -150,9 +109,10 @@ export function App() {
             aria-label="篩選與搜尋"
             aria-pressed={isMobileFiltersOpen}
           >
-            <Filter className="h-4 w-4" />
+            <Funnel className="h-4 w-4" />
           </button>
           <button
+            type="button"
             onClick={() => setShowInfo(!showInfo)}
             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
               showInfo 
@@ -166,6 +126,7 @@ export function App() {
             <Info className="h-4 w-4" />
           </button>
           <button
+            type="button"
             onClick={() => setDarkMode(!darkMode)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
             aria-label="切換深色模式"
@@ -191,10 +152,13 @@ export function App() {
                 <div className="relative w-full sm:w-auto">
                   <select
                     value={selectedCounty}
-                    onChange={(e) => setSelectedCounty(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedCounty(e.target.value);
+                      setSelectedRegion(ALL);
+                    }}
                     className="w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white sm:w-auto"
                   >
-                    <option value="all">全部縣市</option>
+                    <option value={ALL}>全部縣市</option>
                     {counties.map(county => (
                       <option key={county} value={county}>{county}</option>
                     ))}
@@ -215,7 +179,7 @@ export function App() {
                       regions.length === 0 ? 'cursor-not-allowed opacity-70 text-neutral-400 dark:text-neutral-500' : ''
                     }`}
                   >
-                    <option value="all">{selectedCounty === 'all' ? '先選縣市' : '全部鄉鎮市區'}</option>
+                    <option value={ALL}>{selectedCounty === ALL ? '先選縣市' : '全部鄉鎮市區'}</option>
                     {regions.map(region => (
                       <option key={region} value={region}>{region}</option>
                     ))}
@@ -244,6 +208,7 @@ export function App() {
               />
               {searchTerm && (
                 <button
+                  type="button"
                   onClick={() => setSearchTerm('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
                 >
@@ -277,6 +242,7 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setShowInfo(false)}
               className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
               aria-label="關閉資訊"
@@ -343,7 +309,7 @@ export function App() {
           </div>
         )}
         {!loading && !error && (
-          <Map 
+          <BoxMap
             boxes={filteredBoxes} 
             darkMode={darkMode}
             onFetchAvailability={fetchBoxAvailability}

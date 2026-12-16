@@ -34,7 +34,7 @@ export function isStandalone(): boolean {
   }
 
   // Check for iOS standalone
-  if ('standalone' in navigator && (navigator as any).standalone === true) {
+  if ('standalone' in navigator && (navigator as Navigator & { standalone?: boolean }).standalone === true) {
     return true;
   }
 

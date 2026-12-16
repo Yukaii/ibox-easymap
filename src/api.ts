@@ -8,7 +8,14 @@ interface FilterMapResponse {
   ADMId: string;
   ADMName: string;
   AdmssInfo: BoxSize[];
-  [key: string]: any;
+  [key: string]: unknown;
+}
+
+/** Fetch the static box locations dumped from the data branch (`public/ibox-boxes.json`). */
+export async function fetchBoxLocations(): Promise<IBoxBoxLocation[]> {
+  const response = await fetch('/ibox-boxes.json');
+  if (!response.ok) throw new Error(`Failed to load box locations: HTTP ${response.status}`);
+  return response.json();
 }
 
 /**
