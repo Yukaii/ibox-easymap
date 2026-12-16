@@ -11,7 +11,7 @@ export function LocateButton({ status, onClick }: { status: LocateStatus; onClic
       onClick={onClick}
       aria-label={locating ? t.locate.locating : t.locate.button}
       aria-busy={locating}
-      className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-line bg-canvas shadow-lg transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none ${
+      className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-canvas shadow-lg transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none ${
         status === 'located' ? 'text-blue-600 dark:text-blue-400' : 'text-fg'
       }`}
     >

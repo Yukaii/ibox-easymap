@@ -142,46 +142,59 @@ html.ios-pwa-scroll-nudge #root {
   }
 }
 
-/* MapLibre controls: below the menu button (top right), 40px targets, themed */
+/* MapLibre controls share one column with the menu and locate buttons: right edges 0.75rem from
+   the screen edge (plus the inset), 44px wide, round ends. Every rule is scoped under .maplibregl-map:
+   MapLibre's CSS is in the lazy map chunk, so it loads after this file and would win any tie. */
 .maplibregl-map .maplibregl-ctrl-top-right {
-  top: calc(var(--safe-top) + 3.75rem);
-  right: var(--safe-right);
+  /* 0.5rem top bar padding + the 44px menu button + a 0.75rem gap */
+  top: calc(var(--safe-top) + 0.5rem + 44px + 0.75rem);
+  right: calc(var(--safe-right) + 0.75rem);
 }
 
 /* The attribution on desktop (and a phone in landscape): clear of the notch and the home indicator */
 .maplibregl-map .maplibregl-ctrl-bottom-right {
-  right: var(--safe-right);
+  right: calc(var(--safe-right) + 0.75rem);
   bottom: var(--safe-bottom);
 }
 
-.maplibregl-ctrl-group {
-  border-radius: 0.75rem;
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  margin: 0 0 0.75rem;
+}
+
+/* The 24px (i) sits on the column's centre line: (44 - 24) / 2 = 10px in from its right edge */
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib,
+.maplibregl-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  margin: 0 10px 10px 0;
+}
+
+.maplibregl-map .maplibregl-ctrl-group {
+  border-radius: 22px;
   overflow: hidden;
   border: 1px solid var(--line);
   background-color: var(--canvas);
   box-shadow: 0 10px 25px -12px rgb(0 0 0 / 0.3);
 }
 
-.maplibregl-ctrl-group button {
-  width: 40px;
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 42px;
   height: 40px;
 }
 
-.maplibregl-ctrl-group button + button {
+.maplibregl-map .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--line);
 }
 
-.maplibregl-ctrl button:not(:disabled):hover {
+.maplibregl-map .maplibregl-ctrl button:not(:disabled):hover {
   background-color: var(--surface);
 }
 
-.maplibregl-ctrl button:focus-visible {
+.maplibregl-map .maplibregl-ctrl button:focus-visible {
   outline: 2px solid var(--color-brand-strong);
   outline-offset: -2px;
   box-shadow: none;
 }
 
-.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+.dark .maplibregl-map .maplibregl-ctrl button .maplibregl-ctrl-icon {
   filter: invert(1);
 }
 
@@ -197,16 +210,16 @@ html.ios-pwa-scroll-nudge #root {
 
 /* Compact (i) on phones, the full credits line on desktop: the page's colours either way (MapLibre's
    translucent white left dark mode's light links at 1:1) */
-.maplibregl-ctrl-attrib.maplibregl-compact,
-.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
   background-color: var(--canvas);
   color: var(--fg);
 }
 
-.dark .maplibregl-ctrl-attrib a {
+.dark .maplibregl-map .maplibregl-ctrl-attrib a {
   color: var(--fg);
 }
 
-.dark .maplibregl-ctrl-attrib-button {
+.dark .maplibregl-map .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
