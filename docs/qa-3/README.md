@@ -2,7 +2,7 @@
 
 Round 2 (#8) left five follow-ups. This round fixes the ones that can be fixed and checked without a
 phone: landscape camera padding, back to the suggestions raising the keyboard, `display-mode:
-standalone`, and the head and manifest. "Before" is `main` at edfc947.
+standalone`, and the head and manifest. "Before" is `main` at edfc947 (rebased onto #9 afterwards; the probes and checks were rerun).
 
 ## How it was tested
 
@@ -61,7 +61,7 @@ also get the focus ring.
   the landscape cutout; `ios-standalone` stays off outside iOS; no console errors.
 - axe: no violations in any state, both engines, including back to the suggestions. The keyboard
   walk is the same as round 2's line for line; reduced motion and 200% zoom unchanged.
-- Lint 0, React Compiler 38 compiled / 0 skipped, 181 tests.
+- Lint 0, React Compiler 38 compiled / 0 skipped, 206 tests, build and prerender.
 
 ## Not fixed (follow-ups, need a device)
 
