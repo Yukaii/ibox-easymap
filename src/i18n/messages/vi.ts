@@ -97,6 +97,7 @@ export const vi: Messages = {
     language: 'Ngôn ngữ',
     source: 'Mã nguồn trên GitHub',
     sibling: 'Bản đồ xe rác (công cụ khác)',
+    privacy: 'Chính sách quyền riêng tư',
   },
 
   about: {
@@ -105,6 +106,7 @@ export const vi: Messages = {
     note: 'Dữ liệu vị trí được cập nhật hằng tháng; số ô trống được kiểm tra trực tiếp khi bạn mở một i-Box.',
     translation: 'Tên và địa chỉ được viết theo cách phiên âm chính thức của Bưu điện Chunghwa cho tên đường và quận; phần nào không dịch chắc chắn được thì giữ nguyên tiếng Trung. Bản gốc tiếng Trung luôn hiện bên dưới.',
     unofficial: 'Đây là công cụ cộng đồng không chính thức, không liên quan đến Bưu điện Chunghwa.',
+    privacy: 'Chính sách quyền riêng tư (tiếng Anh)',
     close: 'Đóng',
   },
 

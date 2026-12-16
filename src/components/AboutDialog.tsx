@@ -4,13 +4,14 @@ import { fetchDataUpdated } from '../api';
 import { Logo } from '../Logo';
 import { useI18n } from '../i18n';
 import { formatDataDate } from '../utils/dataDate';
+import { privacyHref } from '../utils/links';
 
 /**
  * A native modal <dialog>: focus trap, Escape and inert background come from the browser. A tap
  * on the backdrop (the dialog element itself, outside its padding box) closes it too.
  */
 export function AboutDialog({ ref, returnFocusId }: { ref?: Ref<HTMLDialogElement>; returnFocusId?: string }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const innerRef = useRef<HTMLDialogElement>(null);
   const [updated, setUpdated] = useState<string | null>(null);
 
@@ -82,6 +83,11 @@ export function AboutDialog({ ref, returnFocusId }: { ref?: Ref<HTMLDialogElemen
         </p>
         {t.about.translation && <p className="m-0 mt-2 text-sm text-fg-muted">{t.about.translation}</p>}
         <p className="m-0 mt-2 text-sm text-fg-muted">{t.about.unofficial}</p>
+        <p className="m-0 mt-2 text-sm">
+          <a href={privacyHref(locale)} target="_blank" rel="noopener" className="text-brand-strong underline underline-offset-2">
+            {t.about.privacy}
+          </a>
+        </p>
       </div>
     </dialog>
   );

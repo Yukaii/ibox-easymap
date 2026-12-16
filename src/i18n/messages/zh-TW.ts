@@ -109,6 +109,7 @@ const source = {
     language: '語言',
     source: 'GitHub 原始碼',
     sibling: '垃圾車地圖（另一個小工具）',
+    privacy: '隱私權政策',
   },
 
   about: {
@@ -118,6 +119,8 @@ const source = {
     /** Outside zh-TW: how box names and addresses are translated */
     translation: '',
     unofficial: '本站為非官方的社群工具，與中華郵政無關。',
+    /** Links to /privacy/ (#en outside zh-TW) */
+    privacy: '隱私權政策：本站收集哪些資料',
     close: '關閉',
   },
 

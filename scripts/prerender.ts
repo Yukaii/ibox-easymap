@@ -8,6 +8,7 @@
 import type { IBoxBoxLocation } from '../src/types';
 import { expandBox, type StoredBox } from '../src/utils/box';
 import { formatDataDate } from '../src/utils/dataDate';
+import { measurementId } from './analytics';
 import { buildSite } from './seo/pages';
 
 export async function prerender(dist = 'dist', data = 'public'): Promise<void> {
@@ -21,13 +22,14 @@ export async function prerender(dist = 'dist', data = 'public'): Promise<void> {
   const dataDate = (await summary.exists()) ? formatDataDate(((await summary.json()) as { lastUpdated?: unknown }).lastUpdated) : null;
   if (!dataDate) console.warn('prerender: no data date (ibox-summary.json missing); <lastmod> falls back to PAGES_UPDATED');
 
-  const site = buildSite(boxes, dataDate);
+  const gaId = measurementId();
+  const site = buildSite(boxes, dataDate, gaId);
   let bytes = 0;
   for (const page of site.pages) bytes += await Bun.write(`${dist}${page.path}index.html`, page.html);
   await Bun.write(`${dist}/sitemap.xml`, site.sitemap);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(
-    `prerender: ${site.pages.length} pages (${(bytes / 1024 / 1024).toFixed(1)} MiB HTML), sitemap of ${site.pages.length + 1} URLs, lastmod ${site.lastmod}, in ${seconds} s`,
+    `prerender: ${site.pages.length} pages (${(bytes / 1024 / 1024).toFixed(1)} MiB HTML), sitemap of ${site.pages.length + 1} URLs, lastmod ${site.lastmod}, analytics ${gaId ? 'on' : 'off'}, in ${seconds} s`,
   );
 }
 

@@ -32,6 +32,7 @@ import { useBoxText } from './i18n/useBoxText';
 import { incomingLink } from './lib/incomingLink';
 import { Logo } from './Logo';
 import type { IBoxBoxLocation } from './types';
+import { resultBucket, track } from './utils/analytics';
 import { positionOf } from './utils/box';
 import { boundsOf, contains, type LngLat, nearestFirst } from './utils/geo';
 import { boxShareUrl } from './utils/links';
@@ -70,6 +71,11 @@ const INITIAL_BOX = (() => {
   return boxId;
 })();
 
+/** A shared link's box, counted as `select_box` once the data shows it exists */
+let sharedBoxToCount = incomingLink().boxId;
+
+type SelectSource = 'map' | 'list' | 'search' | 'favourites';
+
 /** History entries pushed when a box opens, so the back gesture closes it */
 const isDetailEntry = () => (window.history.state as { iboxDetail?: boolean } | null)?.iboxDetail === true;
 
@@ -104,6 +110,8 @@ export function App() {
   const moveFocusToDetail = useRef(false);
   const cameraHandled = useRef(false);
   const toastTimer = useRef(0);
+  /** A tap on "locate me" is waiting for its outcome (the `locate` event) */
+  const locateAsked = useRef(false);
 
   const [snap, setSnap] = useState<Snap>('peek');
   const [sheetHeights, setSheetHeights] = useState<Record<Snap, number> | null>(null);
@@ -150,7 +158,8 @@ export function App() {
   };
 
   // ── selection ───────────────────────────────────────────────────────────────
-  const openBox = (box: IBoxBoxLocation) => {
+  const openBox = (box: IBoxBoxLocation, source: SelectSource) => {
+    track('select_box', { source });
     if (!selected) restore.current = { scrollTop: scrollRef.current?.scrollTop ?? 0, boxId: box.ADMId, suggestions: suggesting };
     if (isDetailEntry()) window.history.replaceState({ iboxDetail: true }, '');
     else window.history.pushState({ iboxDetail: true }, '');
@@ -198,6 +207,19 @@ export function App() {
   useEffect(() => {
     if (ready && selectedId && !ready.byId.has(selectedId)) setSelectedId(null);
   }, [ready, selectedId]);
+
+  useEffect(() => {
+    if (!ready || !sharedBoxToCount) return;
+    if (ready.byId.has(sharedBoxToCount)) track('select_box', { source: 'shared_link' });
+    sharedBoxToCount = null;
+  }, [ready]);
+
+  // The outcome of a tap on "locate me" (not the silent start when permission was already granted)
+  useEffect(() => {
+    if (!locateAsked.current || geo.status === 'locating' || geo.status === 'idle') return;
+    locateAsked.current = false;
+    track('locate', { result: geo.status === 'located' ? 'granted' : geo.status === 'denied' ? 'denied' : 'error' });
+  }, [geo.status]);
 
   // Restored selection (reload or shared link): open it once the data and sheet are measured
   useEffect(() => {
@@ -325,8 +347,10 @@ export function App() {
 
   const pick = (option: SearchOption) => {
     if (!ready) return;
+    // How well search worked, never what was typed (utils/analytics.ts)
+    track('search', { results: resultBucket(option.kind === 'area' ? option.count : allMatches.length), choice: option.kind });
     if (option.kind === 'box') {
-      openBox(option.box);
+      openBox(option.box, 'search');
     } else if (option.kind === 'area') {
       setQuery('');
       showScope({ kind: 'area', area: option.area }, ready.boxes.filter((box) => inArea(box, option.area)));
@@ -337,8 +361,11 @@ export function App() {
 
   const submitSearch = () => {
     if (activeIndex >= 0 && options[activeIndex]) pick(options[activeIndex]);
-    else if (allMatches.length === 1) openBox(allMatches[0]);
-    else if (allMatches.length > 0) pick({ kind: 'all', count: allMatches.length });
+    else if (allMatches.length === 1) {
+      track('search', { results: '1', choice: 'box' });
+      openBox(allMatches[0], 'search');
+    } else if (allMatches.length > 0) pick({ kind: 'all', count: allMatches.length });
+    else if (trimmed) track('search', { results: '0', choice: 'none' });
   };
 
   // ── size filter and favourites ──────────────────────────────────────────────
@@ -372,14 +399,16 @@ export function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), duration);
   };
 
-  const share = (data: { title: string; text?: string; url: string }) => {
+  const share = (contentType: 'box' | 'site', data: { title: string; text?: string; url: string }) => {
     shareOrCopy(data).then((result) => {
+      if (result === 'shared' || result === 'copied') track('share', { content_type: contentType, method: result === 'shared' ? 'share_sheet' : 'copy' });
       if (result === 'copied') showToast(t.detail.linkCopied);
       else if (result === 'failed') showToast(t.detail.copyFailed);
     });
   };
 
   const locate = () => {
+    if (geo.status !== 'located') locateAsked.current = true;
     cameraHandled.current = true;
     if (!selected) {
       setScope({ kind: 'nearby' });
@@ -422,11 +451,15 @@ export function App() {
       headingRef={headingRef}
       onBack={closeBox}
       starred={favourites.has(selected.ADMId)}
-      onToggleStar={() => showToast(favourites.toggle(selected.ADMId) ? t.favourites.added : t.favourites.removed)}
+      onToggleStar={() => {
+        const added = favourites.toggle(selected.ADMId);
+        track('favourite', { action: added ? 'add' : 'remove' });
+        showToast(added ? t.favourites.added : t.favourites.removed);
+      }}
       onShare={() => {
         // The box as the sharer sees it; the link names a language only if they chose one
         const name = text.box(selected, 'name').text;
-        share({
+        share('box', {
           title: name,
           text: t.detail.shareText(name, text.box(selected, 'address').text),
           url: boxShareUrl(window.location.href, selected.ADMId, explicitLocale()),
@@ -534,7 +567,10 @@ export function App() {
         )}
         <SizeFilter
           need={need}
-          onChange={setNeed}
+          onChange={(next) => {
+            track('size_filter', { size: next ?? 'any' });
+            setNeed(next);
+          }}
           updatedAt={listAvailability.updatedAt}
           loading={listAvailability.loading}
           canRefresh={listAvailability.canRefresh}
@@ -546,14 +582,17 @@ export function App() {
               rows={sortedFavourites}
               retired={retiredFavourites}
               badge={badge}
-              onSelect={openBox}
-              onRemove={favourites.remove}
+              onSelect={(box) => openBox(box, 'favourites')}
+              onRemove={(id) => {
+                track('favourite', { action: 'remove' });
+                favourites.remove(id);
+              }}
             />
             {rows.length > 0 && <h3 className="m-0 px-5 pt-2 text-[13px] font-semibold text-fg-muted">{t.favourites.nearby}</h3>}
           </>
         )}
         {listNote === 'empty' && <p className="m-0 px-5 py-6 text-center text-sm text-fg-muted">{t.list.emptyView}</p>}
-        <BoxList rows={sortedRows} badge={badge} onSelect={openBox} />
+        <BoxList rows={sortedRows} badge={badge} onSelect={(box) => openBox(box, 'list')} />
         {total > rows.length && rows.length > 0 && (
           <p className="m-0 px-5 pt-1 pb-4 text-center text-xs text-fg-muted">{t.list.truncated(rows.length, total)}</p>
         )}
@@ -584,7 +623,7 @@ export function App() {
             theme={theme.preference}
             onThemeChange={theme.setPreference}
             onAbout={() => aboutRef.current?.showModal()}
-            onShareSite={() => share({ title: t.share.siteTitle, text: t.share.siteText, url: `${window.location.origin}/` })}
+            onShareSite={() => share('site', { title: t.share.siteTitle, text: t.share.siteText, url: `${window.location.origin}/` })}
           />
         </div>
       </header>
@@ -619,11 +658,11 @@ export function App() {
             padding={paddingFor(snap)}
             onSelectBox={(id) => {
               const box = ready?.byId.get(id);
-              if (box) openBox(box);
+              if (box) openBox(box, 'map');
             }}
             onSelectGroup={(ids) => {
               const boxes = ids.flatMap((id) => ready?.byId.get(id) ?? []);
-              if (boxes.length === 1) openBox(boxes[0]);
+              if (boxes.length === 1) openBox(boxes[0], 'map');
               else if (boxes.length > 1) showScope({ kind: 'group', ids }, boxes);
             }}
             onViewChange={setView}

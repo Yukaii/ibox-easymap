@@ -4,6 +4,7 @@ import type { IBoxBoxLocation } from '../../src/types';
 import { formatSizeCm, KNOWN_SIZE_KEYS } from '../../src/utils/boxSize';
 import { buildSite, distanceLabel, PAGES_UPDATED, pageLastmod, type Page } from './pages';
 import { COUNTY_SLUGS } from './slugs';
+import { PRIVACY_UPDATED } from './privacy';
 import { ORIGIN } from './template';
 
 const box = (over: Partial<IBoxBoxLocation> & Pick<IBoxBoxLocation, 'ADMId' | 'ADMName' | 'country' | 'city'>): IBoxBoxLocation => {
@@ -38,9 +39,9 @@ const jsonLd = (html: string) => {
 };
 
 describe('buildSite', () => {
-  test('writes a page per county, district and box', () => {
+  test('writes a page per county, district and box, and the privacy policy', () => {
     expect(site.pages.map((p) => p.path).sort()).toEqual(
-      ['/taipei/', '/taipei/xinyi/', '/taipei/da-an/', '/new-taipei/', '/new-taipei/banqiao/', '/box/1/', '/box/2/', '/box/3/', '/box/4/', '/box/5/'].sort(),
+      ['/taipei/', '/taipei/xinyi/', '/taipei/da-an/', '/new-taipei/', '/new-taipei/banqiao/', '/box/1/', '/box/2/', '/box/3/', '/box/4/', '/box/5/', '/privacy/'].sort(),
     );
   });
 
@@ -172,13 +173,13 @@ describe('JSON-LD', () => {
 });
 
 describe('sitemap', () => {
-  test('lists the homepage and every page once, each with the data date as lastmod', () => {
-    const locs = [...site.sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  test('lists the homepage and every page once: the data date as lastmod, PRIVACY_UPDATED for /privacy/', () => {
+    const entries = [...site.sitemap.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)].map((m) => [m[1], m[2]]);
+    const locs = entries.map(([loc]) => loc);
     expect(locs).toEqual([`${ORIGIN}/`, ...site.pages.map((p) => ORIGIN + p.path)]);
     expect(new Set(locs).size).toBe(locs.length);
-    const lastmods = [...site.sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-    expect(lastmods).toHaveLength(locs.length);
-    expect(new Set(lastmods)).toEqual(new Set(['2027-01-02']));
+    expect(Object.fromEntries(entries)[`${ORIGIN}/privacy/`]).toBe(PRIVACY_UPDATED);
+    expect(new Set(entries.filter(([loc]) => loc !== `${ORIGIN}/privacy/`).map(([, lastmod]) => lastmod))).toEqual(new Set(['2027-01-02']));
     expect(site.sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')).toBe(true);
   });
 

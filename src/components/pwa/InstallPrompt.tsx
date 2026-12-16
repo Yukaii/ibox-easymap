@@ -2,7 +2,9 @@ import { Download, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Logo } from '../../Logo';
+import { track } from '../../utils/analytics';
 import {
+  analyticsPlatform,
   getPlatformInfo,
   hasUserDismissedInstallPrompt,
   markInstallPromptDismissed,
@@ -84,6 +86,7 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
     runInstallPrompt(deferredPrompt).then((outcome) => {
       setIsInstalling(false);
       if (!outcome) return;
+      track('pwa_install', { platform: analyticsPlatform(), outcome });
       if (outcome === 'accepted') markPWAInstalled();
       // The prompt can only be used once
       setDeferredPrompt(null);

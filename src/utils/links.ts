@@ -22,6 +22,11 @@ export function isApplePlatform(userAgent: string): boolean {
   return /iPhone|iPad|iPod|Macintosh/.test(userAgent) && !/Android/.test(userAgent);
 }
 
+/** The privacy policy (scripts/seo/privacy.ts): Chinese first, English at #en for everyone else. */
+export function privacyHref(locale: string): string {
+  return locale === 'zh-TW' ? '/privacy/' : '/privacy/#en';
+}
+
 export const BOX_PARAM = 'box';
 export const LANG_PARAM = 'lang';
 

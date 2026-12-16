@@ -97,6 +97,7 @@ export const ko: Messages = {
     language: '언어',
     source: 'GitHub 소스 코드',
     sibling: '쓰레기차 지도 (자매 도구)',
+    privacy: '개인정보 처리방침',
   },
 
   about: {
@@ -105,6 +106,7 @@ export const ko: Messages = {
     note: '위치 정보는 매월 업데이트되며, 빈 칸 수는 i-Box를 열 때 실시간으로 조회합니다.',
     translation: '이름과 주소는 중화우정의 공식 영문 도로·행정구역 이름으로 표기합니다. 정확히 옮길 수 없는 부분은 중국어로 표시하며, 아래에 항상 중국어 원문을 함께 보여 줍니다.',
     unofficial: '이 사이트는 비공식 커뮤니티 도구이며 중화우정과 관련이 없습니다.',
+    privacy: '개인정보 처리방침 (영어·중국어)',
     close: '닫기',
   },
 

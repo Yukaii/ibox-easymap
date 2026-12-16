@@ -3,7 +3,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string
-  readonly VITE_GA_ID?: string
+  /** Google Analytics 4 measurement ID (G-…); unset = no analytics (scripts/analytics.ts) */
+  readonly VITE_GA_MEASUREMENT_ID?: string
 }
 
 interface ImportMeta {

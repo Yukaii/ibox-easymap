@@ -97,6 +97,7 @@ export const ja: Messages = {
     language: '言語',
     source: 'GitHub のソースコード',
     sibling: 'ゴミ収集車マップ（姉妹ツール）',
+    privacy: 'プライバシーポリシー',
   },
 
   about: {
@@ -105,6 +106,7 @@ export const ja: Messages = {
     note: '位置データは毎月更新されます。空き状況は iBox を開いたときにリアルタイムで取得します。',
     translation: '場所の名前と住所は中国語の原文を日本の字体（臺→台、區→区など）で表示しています。',
     unofficial: '本サイトは非公式のコミュニティツールで、中華郵政とは関係ありません。',
+    privacy: 'プライバシーポリシー（英語・中国語）',
     close: '閉じる',
   },
 

@@ -4,6 +4,7 @@ import { useI18n } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { useBoxText } from '../i18n/useBoxText';
 import type { IBoxBoxLocation } from '../types';
+import { track, untrackedLink } from '../utils/analytics';
 import type { LngLat } from '../utils/geo';
 import { appleDirectionsUrl, googleDirectionsUrl, isApplePlatform } from '../utils/links';
 import { BoxTextLines } from './BoxTextLines';
@@ -86,6 +87,8 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
             href={googleDirectionsUrl(position)}
             target="_blank"
             rel="noopener noreferrer"
+            // The URL holds the box's coordinates: keep it from gtag.js's outbound-click events
+            {...untrackedLink(() => track('directions', { provider: 'google' }))}
             className="flex h-11 shrink-0 grow-[999] items-center justify-center gap-2 rounded-xl bg-brand-strong px-4 text-[15px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
           >
             <Navigation className="h-4 w-4" aria-hidden="true" />
@@ -94,7 +97,13 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
         )}
         <div className="flex grow flex-wrap gap-2">
           {position && apple && (
-            <a href={appleDirectionsUrl(position, box.ADMName)} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+            <a
+              href={appleDirectionsUrl(position, box.ADMName)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={secondaryButton}
+              {...untrackedLink(() => track('directions', { provider: 'apple' }))}
+            >
               {t.detail.appleMaps}
             </a>
           )}
@@ -102,7 +111,14 @@ export function BoxDetailHeader({ box, position, meters, headingRef, onBack, onS
             <Share2 className="h-4 w-4" aria-hidden="true" />
             <span className={apple ? 'sr-only' : ''}>{t.detail.share}</span>
           </button>
-          <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" title={t.detail.official} className={secondaryButton}>
+          <a
+            href={OFFICIAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t.detail.official}
+            className={secondaryButton}
+            onClick={() => track('open_official')}
+          >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             <span className={apple ? 'sr-only' : 'sr-only @[23rem]:not-sr-only'}>{t.detail.official}</span>
           </a>

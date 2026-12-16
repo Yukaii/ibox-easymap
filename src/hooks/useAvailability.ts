@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchBoxAvailability } from '../api';
 import type { BoxSize, IBoxBoxLocation } from '../types';
+import { track } from '../utils/analytics';
 import { availabilityCache as cache } from '../utils/availabilityCache';
 import { sortBySize } from '../utils/boxSize';
 
@@ -35,6 +36,7 @@ export function useAvailability(box: IBoxBoxLocation) {
       return;
     }
     if (!navigator.onLine) {
+      track('availability_error', { reason: 'offline' });
       setState({ ...current, status: 'offline' });
       return;
     }
@@ -42,6 +44,7 @@ export function useAvailability(box: IBoxBoxLocation) {
     fetchBoxAvailability(box.ADMId, box.country).then((sizes) => {
       if (cancelled) return;
       if (!sizes) {
+        track('availability_error', { reason: navigator.onLine ? 'upstream' : 'offline' });
         setState((s) => ({ status: navigator.onLine ? 'error' : 'offline', sizes: s.sizes, fetchedAt: s.fetchedAt }));
         return;
       }
