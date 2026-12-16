@@ -3,6 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <script id="incoming-link">
+      // Runs before anything from Google can read the address: a shared link's box and language
+      // (`box`, `lang`) are handed to the app in `window.__incomingLink` and removed from the URL
+      // (src/lib/incomingLink.ts). Everything else, campaign tags included, stays exactly as written.
+      // Analytics (the next script, scripts/analytics.ts) stays off unless this succeeded.
+      (function () {
+        var keys = ['box', 'lang'];
+        var found = {};
+        var decode = function (raw) {
+          try {
+            return decodeURIComponent(raw.replace(/\+/g, ' '));
+          } catch (e) {
+            return raw;
+          }
+        };
+        try {
+          var search = window.location.search.slice(1);
+          var pairs = search ? search.split('&') : [];
+          var kept = [];
+          for (var i = 0; i < pairs.length; i++) {
+            var eq = pairs[i].indexOf('=');
+            var key = decode(eq < 0 ? pairs[i] : pairs[i].slice(0, eq));
+            if (keys.indexOf(key) < 0) kept.push(pairs[i]);
+            else if (!Object.prototype.hasOwnProperty.call(found, key)) found[key] = eq < 0 ? '' : decode(pairs[i].slice(eq + 1));
+          }
+          if (kept.length !== pairs.length) {
+            var loc = window.location;
+            window.history.replaceState(window.history.state, '', loc.pathname + (kept.length ? '?' + kept.join('&') : '') + loc.hash);
+          }
+          window.__incomingLink = found;
+        } catch (e) {}
+      })();
+    </script>
+    <!--analytics-->
     <meta name="description" content="查詢全台 2,300 多座中華郵政 i郵箱（ｉ郵箱）的位置、地址、箱格尺寸與即時空格：依縣市、鄉鎮區瀏覽，或依距離列出附近的 i郵箱，離線也能瀏覽。" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
@@ -103,6 +137,7 @@
           <li><a href="/lienchiang/">連江縣 i郵箱</a></li>
         </ul>
       </nav>
+      <p><a href="/privacy/">隱私權政策 · Privacy policy</a></p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

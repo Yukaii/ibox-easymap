@@ -5,6 +5,8 @@
  * html/body to the viewport (overflow: hidden) for the map.
  */
 
+import { staticAnalyticsScript } from '../analytics';
+
 export const ORIGIN = 'https://ibox.yukai.dev';
 export const SITE_NAME = 'ｉ郵箱地圖';
 
@@ -15,7 +17,10 @@ export function escapeHtml(value: string): string {
 /** JSON for a `<script type="application/ld+json">`: `<` escaped so text can't close the tag. */
 export const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
-export type PageKind = 'county' | 'district' | 'box';
+/** The privacy policy (scripts/seo/privacy.ts), linked from every page's footer */
+export const PRIVACY_PATH = '/privacy/';
+
+export type PageKind = 'county' | 'district' | 'box' | 'privacy';
 
 export interface Crumb {
   name: string;
@@ -34,11 +39,12 @@ export interface PageMeta {
 
 /**
  * The one place to add markup to every static page's `<head>` (analytics, verification tags…).
- * Empty for now: the pages load no third-party scripts. A later change fills it in, and gets the
- * page's kind and path so it can label page views.
+ * Google Analytics when the build has a measurement ID (scripts/analytics.ts), with the page's
+ * kind as its content group; never on /privacy/, which loads no analytics.
  */
-export function headSnippet(_page: Pick<PageMeta, 'kind' | 'path'>): string {
-  return '';
+export function headSnippet(page: Pick<PageMeta, 'kind' | 'path'>, gaId: string | null): string {
+  if (page.kind === 'privacy') return '';
+  return staticAnalyticsScript(gaId, page.kind);
 }
 
 export interface SiteContext {
@@ -46,6 +52,8 @@ export interface SiteContext {
   counties: { name: string; slug: string; count: number }[];
   /** The data's date (YYYY-MM-DD, Taiwan time), or null when ibox-summary.json is missing */
   dataDate: string | null;
+  /** The Google Analytics measurement ID, or null when analytics is off */
+  gaId: string | null;
 }
 
 // Same rule as src/utils/theme.ts and index.html's inline script: `theme` is an explicit choice,
@@ -92,6 +100,9 @@ const CSS = [
   `th,td{text-align:left;padding:.375rem .5rem;border-bottom:1px solid var(--line)}th{font-weight:600}`,
   `td.num{font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--fg-muted);font-size:.875rem}`,
   `footer{margin-top:3rem;padding:1.5rem 0 calc(2rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:.875rem;color:var(--fg-muted)}`,
+  `code{font-size:.9em;overflow-wrap:anywhere}`,
+  `.summary{background:var(--surface);border-radius:.75rem;padding:.25rem 1rem .5rem;margin:1rem 0}.summary h2{margin-top:.75rem}`,
+  `.policy ul{padding-left:1.25rem}.policy li{margin:.35rem 0}.policy+.policy{border-top:1px solid var(--line);margin-top:3rem;padding-top:1rem}`,
   `footer ul{list-style:none;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.25rem 1rem}`,
 ].join('');
 
@@ -114,7 +125,7 @@ function footer(site: SiteContext): string {
     .map((county) => `<li><a href="/${county.slug}/">${escapeHtml(county.name)}</a></li>`)
     .join('');
   const date = site.dataDate ? `據點資料更新：<time datetime="${site.dataDate}">${site.dataDate}</time>。` : '';
-  return `<footer><div class="wrap"><nav aria-label="各縣市 i郵箱"><strong>各縣市 i郵箱</strong><ul>${counties}</ul></nav><p>${date}資料來源：<a href="https://ezpost.post.gov.tw/ibox/index.html">中華郵政 i郵箱位置查詢</a>。本站為非官方社群地圖，箱格與現場狀況請以現場及中華郵政公告為準。</p><ul><li><a href="/">互動 i郵箱地圖</a></li><li><a href="/llms.txt">AI 網站指南（llms.txt）</a></li><li><a href="https://github.com/Yukaii/ibox-easymap">GitHub</a></li></ul></div></footer>`;
+  return `<footer><div class="wrap"><nav aria-label="各縣市 i郵箱"><strong>各縣市 i郵箱</strong><ul>${counties}</ul></nav><p>${date}資料來源：<a href="https://ezpost.post.gov.tw/ibox/index.html">中華郵政 i郵箱位置查詢</a>。本站為非官方社群地圖，箱格與現場狀況請以現場及中華郵政公告為準。</p><ul><li><a href="/">互動 i郵箱地圖</a></li><li><a href="/llms.txt">AI 網站指南（llms.txt）</a></li><li><a href="${PRIVACY_PATH}">隱私權政策</a></li><li><a href="https://github.com/Yukaii/ibox-easymap">GitHub</a></li></ul></div></footer>`;
 }
 
 export function renderDocument(page: PageMeta, site: SiteContext, mainHtml: string): string {
@@ -146,7 +157,7 @@ export function renderDocument(page: PageMeta, site: SiteContext, mainHtml: stri
     `<script>${THEME_SCRIPT}</script>`,
     `<style>${CSS}</style>`,
     `<script type="application/ld+json">${safeJson(jsonLd)}</script>`,
-    headSnippet(page),
+    headSnippet(page, site.gaId),
   ].join('');
   const crumbs = page.crumbs
     .map((crumb, index) =>

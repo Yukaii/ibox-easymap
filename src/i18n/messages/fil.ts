@@ -97,6 +97,7 @@ export const fil: Messages = {
     language: 'Wika',
     source: 'Source code sa GitHub',
     sibling: 'Garbage Truck Map (ibang tool)',
+    privacy: 'Patakaran sa privacy',
   },
 
   about: {
@@ -105,6 +106,7 @@ export const fil: Messages = {
     note: 'Buwanang ina-update ang mga lokasyon; tinitingnan nang live ang bilang ng locker kapag binuksan mo ang isang i-Box.',
     translation: 'Isinusulat ang mga pangalan at address gamit ang opisyal na pangalan ng kalsada at distrito ng Chunghwa Post; Chinese ang anumang hindi maisalin nang tiyak. Laging nakalagay sa ilalim ang orihinal na Chinese.',
     unofficial: 'Isa itong hindi opisyal na community tool at walang kaugnayan sa Chunghwa Post.',
+    privacy: 'Patakaran sa privacy (sa Ingles)',
     close: 'Isara',
   },
 

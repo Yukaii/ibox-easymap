@@ -121,3 +121,8 @@ export function markPWAInstalled(): void {
 export function wasPWAInstalled(): boolean {
   return localStorage.getItem('pwa-installed') === 'true';
 }
+
+/** The platform as analytics events name it (`pwa_install`, `pwa_launch`): nothing finer */
+export function analyticsPlatform(): 'android' | 'ios' | 'other' {
+  return isAndroid() ? 'android' : isIOS() ? 'ios' : 'other';
+}

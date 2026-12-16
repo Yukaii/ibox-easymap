@@ -98,6 +98,7 @@ export const en: Messages = {
     language: 'Language',
     source: 'Source on GitHub',
     sibling: 'Garbage Truck Map (another tool)',
+    privacy: 'Privacy policy',
   },
 
   about: {
@@ -106,6 +107,7 @@ export const en: Messages = {
     note: 'Locations are updated monthly; compartment counts are checked live when you open an i-Box.',
     translation: 'Names and addresses are romanised with Chunghwa Post’s official road and district names; anything that can’t be translated reliably is shown in Chinese. The Chinese original is always shown underneath.',
     unofficial: 'This is an unofficial community tool, not affiliated with Chunghwa Post.',
+    privacy: 'Privacy policy: what this site collects',
     close: 'Close',
   },
 

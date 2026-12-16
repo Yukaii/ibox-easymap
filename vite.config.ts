@@ -1,14 +1,31 @@
-import { defineConfig, type PluginOption } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type PluginOption } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { appAnalyticsScript, measurementId } from './scripts/analytics';
+import { PRIVACY_PATH } from './scripts/seo/template';
 import { COUNTY_SLUGS } from './scripts/seo/slugs';
 
 // The static pages scripts/prerender.ts writes after the build: /box/<id>/ and /<county>/…
 // (~2,700 of them). Navigations there must reach the server, not the SPA shell, and they stay
 // out of the precache.
-const STATIC_PAGE_ROOTS = ['box', ...Object.values(COUNTY_SLUGS)];
+const STATIC_PAGE_ROOTS = ['box', PRIVACY_PATH.slice(1, -1), ...Object.values(COUNTY_SLUGS)];
+
+/**
+ * Google Analytics, only when the build has VITE_GA_MEASUREMENT_ID (scripts/analytics.ts): the
+ * tag goes where index.html says `<!--analytics-->`, right after the #incoming-link script.
+ * Without the variable the placeholder is just removed, and no Google code ships.
+ */
+function analytics(id: string | null): Plugin {
+  return {
+    name: 'ibox-analytics',
+    transformIndexHtml(html) {
+      if (!html.includes('<!--analytics-->')) throw new Error('index.html lost its <!--analytics--> placeholder');
+      return html.replace('<!--analytics-->', appAnalyticsScript(id));
+    },
+  };
+}
 
 // React Compiler (stable Babel build) memoizes components and hooks at build time.
 // It needs Babel 7: babel-plugin-react-compiler 1.0 mis-parses Babel 8's AST, so @babel/core
@@ -44,8 +61,9 @@ function reactCompiler(): PluginOption[] {
   ];
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
+    analytics(measurementId(loadEnv(mode, process.cwd(), 'VITE_').VITE_GA_MEASUREMENT_ID)),
     react(),
     ...reactCompiler(),
     tailwindcss(),
@@ -137,4 +155,4 @@ export default defineConfig({
     // Generate source maps for debugging
     sourcemap: false,
   },
-});
+}));

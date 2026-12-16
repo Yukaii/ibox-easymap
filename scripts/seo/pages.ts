@@ -10,6 +10,7 @@ import { shortName } from '../../src/utils/box';
 import { formatDimensionCm, formatSizeCm, KNOWN_SIZE_KEYS } from '../../src/utils/boxSize';
 import { boxLngLat, type LngLat, nearestFirst, roundDistance } from '../../src/utils/geo';
 import { appleDirectionsUrl, googleDirectionsUrl } from '../../src/utils/links';
+import { PRIVACY_UPDATED, privacyPage } from './privacy';
 import { COUNTY_SLUGS, DISTRICT_SLUGS } from './slugs';
 import { type Crumb, escapeHtml, ORIGIN, renderDocument, type SiteContext } from './template';
 
@@ -63,8 +64,8 @@ export function pageLastmod(dataDate: string | null, pagesUpdated = PAGES_UPDATE
   return dataDate && dataDate > pagesUpdated ? dataDate : pagesUpdated;
 }
 
-export function sitemapXml(paths: string[], lastmod: string): string {
-  const urls = paths.map((path) => `<url><loc>${ORIGIN}${escapeHtml(path)}</loc><lastmod>${lastmod}</lastmod></url>`);
+export function sitemapXml(entries: { path: string; lastmod: string }[]): string {
+  const urls = entries.map(({ path, lastmod }) => `<url><loc>${ORIGIN}${escapeHtml(path)}</loc><lastmod>${lastmod}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
@@ -257,7 +258,8 @@ function boxPage(box: IBoxBoxLocation, nearby: { item: IBoxBoxLocation; meters: 
     .map(([term, value]) => `<dt>${term}</dt><dd>${value}</dd>`)
     .join('');
   const directions = position
-    ? `<a class="btn" href="${escapeHtml(googleDirectionsUrl(position))}" rel="nofollow">Google 地圖導航</a><a class="btn" href="${escapeHtml(appleDirectionsUrl(position, box.ADMName))}" rel="nofollow">Apple 地圖導航</a>`
+    ? // data-directions: kept from gtag.js's outbound-click listener (scripts/analytics.ts)
+      `<a class="btn" href="${escapeHtml(googleDirectionsUrl(position))}" rel="nofollow" data-directions="google">Google 地圖導航</a><a class="btn" href="${escapeHtml(appleDirectionsUrl(position, box.ADMName))}" rel="nofollow" data-directions="apple">Apple 地圖導航</a>`
     : '';
   const nearbyHtml = nearby.length
     ? `<h2>附近的 i郵箱</h2><ol class="cards">${nearby
@@ -302,8 +304,11 @@ function boxPage(box: IBoxBoxLocation, nearby: { item: IBoxBoxLocation; meters: 
 }
 
 
-/** Every static page and the sitemap, from the box data. Throws when a slug is missing. */
-export function buildSite(input: readonly IBoxBoxLocation[], dataDate: string | null): Site {
+/**
+ * Every static page and the sitemap, from the box data. Throws when a slug is missing. `gaId` is
+ * the Google Analytics measurement ID (scripts/analytics.ts), or null for no analytics.
+ */
+export function buildSite(input: readonly IBoxBoxLocation[], dataDate: string | null, gaId: string | null = null): Site {
   checkSlugs(input);
   const boxes = [...input].sort((a, b) => collator.compare(a.ADMName, b.ADMName) || a.ADMId.localeCompare(b.ADMId));
   const countyOrder = Object.keys(COUNTY_SLUGS);
@@ -321,6 +326,7 @@ export function buildSite(input: readonly IBoxBoxLocation[], dataDate: string | 
       count: [...byCounty.get(name)!.values()].reduce((sum, list) => sum + list.length, 0),
     })),
     dataDate,
+    gaId,
   };
   const pages: Page[] = [];
   for (const county of counties) {
@@ -338,5 +344,10 @@ export function buildSite(input: readonly IBoxBoxLocation[], dataDate: string | 
     pages.push(boxPage(box, nearby, position, site));
   }
   const lastmod = pageLastmod(dataDate);
-  return { pages, lastmod, sitemap: sitemapXml(['/', ...pages.map((page) => page.path)], lastmod) };
+  const privacy = privacyPage(site);
+  const sitemap = sitemapXml([
+    ...['/', ...pages.map((page) => page.path)].map((path) => ({ path, lastmod })),
+    { path: privacy.path, lastmod: PRIVACY_UPDATED },
+  ]);
+  return { pages: [...pages, privacy], lastmod, sitemap };
 }

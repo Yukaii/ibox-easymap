@@ -1,6 +1,8 @@
-import { ArrowUpRight, Info, Languages, Menu as MenuIcon, Monitor, Moon, Share2, Sun, SunMoon } from 'lucide-react';
+import { ArrowUpRight, Info, Languages, Menu as MenuIcon, Monitor, Moon, Share2, ShieldCheck, Sun, SunMoon } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { LOCALE_HTML_LANG, LOCALE_LABELS, SUPPORTED_LOCALES } from '../i18n/locales';
+import { track } from '../utils/analytics';
+import { privacyHref } from '../utils/links';
 import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme';
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
@@ -105,7 +107,10 @@ export function Menu({ theme, onThemeChange, onAbout, onShareSite }: MenuProps) 
                   key={option}
                   type="button"
                   lang={LOCALE_HTML_LANG[option]}
-                  onClick={() => setLocale(option)}
+                  onClick={() => {
+                    if (option !== locale) track('language', { locale: option });
+                    setLocale(option);
+                  }}
                   aria-pressed={active}
                   className={`flex h-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none ${
                     active ? 'bg-canvas text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
@@ -120,6 +125,11 @@ export function Menu({ theme, onThemeChange, onAbout, onShareSite }: MenuProps) 
 
         <div className="my-1.5 h-px bg-line" />
 
+        <a href={privacyHref(locale)} target="_blank" rel="noopener" className={item} onClick={close}>
+          <ShieldCheck className="h-[18px] w-[18px] text-fg-muted" aria-hidden="true" />
+          <span className="flex-1">{t.menu.privacy}</span>
+          <ArrowUpRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
+        </a>
         <a href="https://github.com/Yukaii/ibox-easymap/" target="_blank" rel="noreferrer" className={item} onClick={close}>
           <span className="flex-1">{t.menu.source}</span>
           <ArrowUpRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />

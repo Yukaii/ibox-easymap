@@ -97,6 +97,7 @@ export const id: Messages = {
     language: 'Bahasa',
     source: 'Kode sumber di GitHub',
     sibling: 'Peta Truk Sampah (alat lainnya)',
+    privacy: 'Kebijakan privasi',
   },
 
   about: {
@@ -105,6 +106,7 @@ export const id: Messages = {
     note: 'Data lokasi diperbarui setiap bulan; jumlah loker diperiksa langsung saat Anda membuka i-Box.',
     translation: 'Nama dan alamat ditulis dengan ejaan resmi Chunghwa Post untuk nama jalan dan distrik; bagian yang tidak bisa diterjemahkan dengan pasti tetap dalam bahasa Mandarin. Teks asli Mandarin selalu ditampilkan di bawahnya.',
     unofficial: 'Ini adalah alat komunitas tidak resmi dan tidak berafiliasi dengan Chunghwa Post.',
+    privacy: 'Kebijakan privasi (bahasa Inggris)',
     close: 'Tutup',
   },
 
