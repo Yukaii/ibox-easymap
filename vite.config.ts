@@ -17,28 +17,14 @@ export default defineConfig({
         scope: '.',
         display: 'standalone',
         orientation: 'portrait-primary',
-        background_color: '#0f172a',
-        theme_color: '#111827',
-        description: '查詢全台郵筒與 iBox 位置的互動式地圖工具。',
+        // Splash screen is the teal icon on teal; theme matches the page's light theme-color.
+        background_color: '#1bbabc',
+        theme_color: '#ffffff',
+        description: '在地圖上查詢全台中華郵政ｉ郵箱的位置、地址與即時可用箱位。',
         icons: [
-          {
-            src: '/icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'maskable'
-          },
-          {
-            src: '/icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any'
-          }
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ]
       },
       workbox: {
