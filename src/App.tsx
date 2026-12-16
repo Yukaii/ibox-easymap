@@ -1,324 +1,513 @@
-import { useEffect, useMemo, useState } from 'react';
-import BoxMap from './Map';
-import type { IBoxBoxLocation } from './types';
-import { fetchBoxAvailability, fetchBoxLocations } from './api';
+import { CircleAlert, LocateFixed, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PaddingOptions } from 'react-map-gl/maplibre';
+import { AboutDialog } from './components/AboutDialog';
+import { AvailabilityList } from './components/AvailabilityList';
+import { BottomSheet, type Snap } from './components/BottomSheet';
+import { BoxDetailHeader } from './components/BoxDetail';
+import { BoxList, BoxListSkeleton, type BoxRow } from './components/BoxList';
+import { LocateButton } from './components/LocateButton';
+import { MapView, type MapViewHandle, type MapViewState } from './components/MapView';
+import { Menu } from './components/Menu';
+import { SearchBar, type SearchOption, SearchSuggestions } from './components/SearchBar';
+import { Toast } from './components/Toast';
+import { useAvailability } from './hooks/useAvailability';
+import { useBoxes } from './hooks/useBoxes';
+import { useGeolocation } from './hooks/useGeolocation';
+import { useIosPwaBlurWorkaround } from './hooks/useIosPwaBlurWorkaround';
+import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { useTheme } from './hooks/useTheme';
+import { useVisibleViewportHeight } from './hooks/useVisibleViewportHeight';
 import { Logo } from './Logo';
-import { Search, Moon, Sun, Info, X, MapPin, ChevronDown, ArrowUpRight, Navigation, RotateCcw, Funnel } from 'lucide-react';
-import { ALL, filterBoxes, listCounties, listRegions } from './utils/filterBoxes';
+import { strings } from './strings';
+import type { IBoxBoxLocation } from './types';
+import { positionOf } from './utils/box';
+import { boundsOf, contains, type LngLat, nearestFirst } from './utils/geo';
+import { boxShareUrl, takeBoxParam } from './utils/links';
+import { type Area, areaLabel, inArea, searchBoxes, suggestAreas } from './utils/search';
+import { readSelectedBox, writeSelectedBox } from './utils/selection';
+import { shareOrCopy } from './utils/share';
+
+/** What the browse list shows */
+type Scope = { kind: 'nearby' } | { kind: 'area'; area: Area } | { kind: 'search'; query: string } | { kind: 'group'; ids: string[] };
+
+const NEARBY_ROWS = 50;
+const MAX_ROWS = 200;
+/** Below this zoom the map shows too much of Taiwan for "near the map centre" to mean anything */
+const NEARBY_MIN_ZOOM = 11;
+const PANEL_WIDTH = 380 + 24;
+const TOP_BAR = 64;
+const BOX_SUGGESTIONS = 6;
+
+/**
+ * A shared link's `?box=` is read once, before anything renders, and removed from the address;
+ * after that the open box lives in sessionStorage only.
+ */
+const INITIAL_BOX = (() => {
+  const { boxId, cleanUrl } = takeBoxParam(window.location.href);
+  if (!boxId) return readSelectedBox();
+  window.history.replaceState(window.history.state, '', cleanUrl);
+  writeSelectedBox(boxId);
+  return boxId;
+})();
+
+/** History entries pushed when a box opens, so the back gesture closes it */
+const isDetailEntry = () => (window.history.state as { iboxDetail?: boolean } | null)?.iboxDetail === true;
 
 export function App() {
-  const [boxes, setBoxes] = useState<IBoxBoxLocation[]>([]);
-  const [filteredBoxes, setFilteredBoxes] = useState<IBoxBoxLocation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('darkMode');
-    if (saved !== null) return saved === 'true';
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
-  const [showInfo, setShowInfo] = useState(false);
-  const [selectedCounty, setSelectedCounty] = useState<string>(ALL);
-  const [selectedRegion, setSelectedRegion] = useState<string>(ALL);
-  const [counties, setCounties] = useState<string[]>([]);
-  const [skipNextFit, setSkipNextFit] = useState(false);
-  const [fitSignal, setFitSignal] = useState(0);
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+  useVisibleViewportHeight();
+  useIosPwaBlurWorkaround();
+  const theme = useTheme();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const { state: data, retry } = useBoxes();
+  const geo = useGeolocation();
 
-  const regions = useMemo(() => listRegions(boxes, selectedCounty), [boxes, selectedCounty]);
+  const mapRef = useRef<MapViewHandle>(null);
+  const aboutRef = useRef<HTMLDialogElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  /** Where to put the list's scroll and focus back when the detail closes */
+  const restore = useRef<{ scrollTop: number; boxId: string } | null>(null);
+  const moveFocusToDetail = useRef(false);
+  const cameraHandled = useRef(false);
+  const toastTimer = useRef(0);
 
-  const clearFilters = () => {
-    setSkipNextFit(true);
-    setSelectedCounty(ALL);
-    setSelectedRegion(ALL);
-    setSearchTerm('');
+  const [snap, setSnap] = useState<Snap>('peek');
+  const [sheetHeights, setSheetHeights] = useState<Record<Snap, number> | null>(null);
+  const [view, setView] = useState<MapViewState | null>(null);
+  const [scope, setScope] = useState<Scope>({ kind: 'nearby' });
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [selectedId, setSelectedId] = useState<string | null>(INITIAL_BOX);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const ready = data.status === 'ready' ? data : null;
+  const selected = (selectedId && ready?.byId.get(selectedId)) || null;
+  const selectedPosition = selected ? positionOf(selected) : null;
+  const origin: LngLat | null = geo.position ?? view?.center ?? null;
+
+  // ── camera ──────────────────────────────────────────────────────────────────
+  const paddingFor = (target: Snap): PaddingOptions => {
+    if (desktop) return { top: 0, bottom: 0, left: PANEL_WIDTH, right: 0 };
+    const covered = sheetHeights ? Math.min(sheetHeights[target], sheetHeights.half) : 0;
+    return { top: TOP_BAR, bottom: covered, left: 0, right: 0 };
   };
 
+  const fitBoxes = (boxes: IBoxBoxLocation[], target: Snap) => {
+    const bounds = boundsOf(boxes.flatMap((box): LngLat[] => { const p = positionOf(box); return p ? [p] : []; }));
+    if (bounds) mapRef.current?.fit(bounds, paddingFor(target));
+  };
+
+  // ── selection ───────────────────────────────────────────────────────────────
+  const openBox = (box: IBoxBoxLocation) => {
+    if (!selected) restore.current = { scrollTop: scrollRef.current?.scrollTop ?? 0, boxId: box.ADMId };
+    if (isDetailEntry()) window.history.replaceState({ iboxDetail: true }, '');
+    else window.history.pushState({ iboxDetail: true }, '');
+    moveFocusToDetail.current = true;
+    cameraHandled.current = true;
+    setSelectedId(box.ADMId);
+    setSearching(false);
+    searchRef.current?.blur();
+    if (!desktop) setSnap('half');
+    const position = positionOf(box);
+    if (position) mapRef.current?.focus(position, { padding: paddingFor('half') });
+  };
+
+  /** Back, Escape or ←: the history entry's popstate does the closing */
+  const closeBox = () => {
+    if (isDetailEntry()) window.history.back();
+    else setSelectedId(null);
+  };
+
+  /** Leaving the detail for another view (an area, a group): no back entry to pop */
+  const dropBox = () => {
+    if (isDetailEntry()) window.history.replaceState(null, '');
+    restore.current = null;
+    setSelectedId(null);
+  };
 
   useEffect(() => {
-    localStorage.setItem('darkMode', darkMode.toString());
-    document.documentElement.classList.toggle('dark', darkMode);
-  }, [darkMode]);
-
-  useEffect(() => {
-    fetchBoxLocations().then(
-      (data) => {
-        setBoxes(data);
-        setFilteredBoxes(data);
-        setCounties(listCounties(data));
-        setLoading(false);
-      },
-      (err: unknown) => {
-        setError('無法載入ｉ郵箱資料，請稍後再試');
-        console.error(err);
-        setLoading(false);
-      },
-    );
+    const onPopState = () => setSelectedId(null);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  useEffect(() => {
-    setFilteredBoxes(filterBoxes(boxes, { county: selectedCounty, region: selectedRegion, search: searchTerm }));
+  useEffect(() => writeSelectedBox(selectedId), [selectedId]);
 
-    if (skipNextFit) {
-      setSkipNextFit(false);
-    } else {
-      setFitSignal((signal) => signal + 1);
+  // An id from a stale session or a bad link: forget it
+  useEffect(() => {
+    if (ready && selectedId && !ready.byId.has(selectedId)) setSelectedId(null);
+  }, [ready, selectedId]);
+
+  // Restored selection (reload or shared link): open it once the data and sheet are measured
+  useEffect(() => {
+    if (cameraHandled.current || !selected || !selectedPosition || (!desktop && !sheetHeights)) return;
+    cameraHandled.current = true;
+    if (!desktop) setSnap('half');
+    mapRef.current?.focus(selectedPosition, { padding: paddingFor('half') });
+  });
+
+  // First fix without a tap (permission already granted): show where the visitor is
+  useEffect(() => {
+    if (cameraHandled.current || !geo.position || (!desktop && !sheetHeights)) return;
+    cameraHandled.current = true;
+    if (!desktop) setSnap('half');
+    mapRef.current?.focus(geo.position, { padding: paddingFor('half'), minZoom: 14 });
+  });
+
+  // Focus follows the view: into the detail when it opens, back to the row when it closes
+  useLayoutEffect(() => {
+    if (selected && moveFocusToDetail.current) {
+      moveFocusToDetail.current = false;
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+      headingRef.current?.focus({ preventScroll: true });
+    } else if (!selected && restore.current) {
+      const { scrollTop, boxId } = restore.current;
+      restore.current = null;
+      if (scrollRef.current) scrollRef.current.scrollTop = scrollTop;
+      const row = scrollRef.current?.querySelector<HTMLElement>(`[data-box-id="${CSS.escape(boxId)}"]`);
+      (row ?? searchRef.current)?.focus({ preventScroll: true });
     }
-  }, [searchTerm, boxes, selectedCounty, selectedRegion, skipNextFit]);
+  }, [selected]);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setShowInfo(false);
+  // ── browse list ─────────────────────────────────────────────────────────────
+  const rank = (boxes: IBoxBoxLocation[], limit: number): BoxRow[] =>
+    origin
+      ? nearestFirst(boxes, origin, positionOf, limit).map(({ item, meters }) => ({ box: item, meters: geo.position ? meters : undefined }))
+      : boxes.slice(0, limit).map((box) => ({ box }));
+
+  let rows: BoxRow[] = [];
+  let total = 0;
+  let listNote: 'tooMany' | 'empty' | null = null;
+  if (ready) {
+    if (scope.kind === 'nearby') {
+      if (geo.position) {
+        rows = rank(ready.boxes, NEARBY_ROWS);
+        total = ready.boxes.length;
+      } else if (!view || view.zoom < NEARBY_MIN_ZOOM) {
+        listNote = 'tooMany';
+      } else {
+        const inView = ready.boxes.filter((box) => {
+          const position = positionOf(box);
+          return position !== null && contains(view.bounds, position);
+        });
+        rows = rank(inView, NEARBY_ROWS);
+        total = inView.length;
+        if (inView.length === 0) listNote = 'empty';
       }
+    } else {
+      const matches =
+        scope.kind === 'area'
+          ? ready.boxes.filter((box) => inArea(box, scope.area))
+          : scope.kind === 'search'
+            ? searchBoxes(ready.boxes, scope.query)
+            : scope.ids.flatMap((id) => ready.byId.get(id) ?? []);
+      rows = rank(matches, MAX_ROWS);
+      total = matches.length;
     }
+  }
 
-    if (showInfo) {
-      window.addEventListener('keydown', handleKeyDown);
+  const scopeLabel =
+    scope.kind === 'area'
+      ? areaLabel(scope.area)
+      : scope.kind === 'search'
+        ? strings.search.resultsFor(scope.query)
+        : scope.kind === 'group'
+          ? strings.list.atSamePlace(scope.ids.length)
+          : null;
+
+  const showScope = (next: Scope, boxes: IBoxBoxLocation[]) => {
+    dropBox();
+    setScope(next);
+    setSearching(false);
+    searchRef.current?.blur();
+    if (!desktop) setSnap('half');
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    fitBoxes(boxes, 'half');
+  };
+
+  const clearScope = () => {
+    setScope({ kind: 'nearby' });
+    if (scope.kind === 'search') setQuery('');
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  };
+
+  // ── search ──────────────────────────────────────────────────────────────────
+  const trimmed = query.trim();
+  const suggesting = searching && trimmed.length > 0 && ready !== null;
+  let options: SearchOption[] = [];
+  let allMatches: IBoxBoxLocation[] = [];
+  if (suggesting && ready) {
+    allMatches = searchBoxes(ready.boxes, trimmed);
+    const boxRows = rank(allMatches, BOX_SUGGESTIONS);
+    options = [
+      ...suggestAreas(ready.boxes, trimmed).map((s): SearchOption => ({ kind: 'area', area: s.area, count: s.count })),
+      ...boxRows.map((row): SearchOption => ({ kind: 'box', box: row.box, meters: row.meters })),
+      ...(allMatches.length > BOX_SUGGESTIONS ? [{ kind: 'all', count: allMatches.length } as const] : []),
+    ];
+  }
+
+  const pick = (option: SearchOption) => {
+    if (!ready) return;
+    if (option.kind === 'box') {
+      openBox(option.box);
+    } else if (option.kind === 'area') {
+      setQuery('');
+      showScope({ kind: 'area', area: option.area }, ready.boxes.filter((box) => inArea(box, option.area)));
+    } else {
+      showScope({ kind: 'search', query: trimmed }, allMatches);
     }
+  };
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+  const submitSearch = () => {
+    if (activeIndex >= 0 && options[activeIndex]) pick(options[activeIndex]);
+    else if (allMatches.length === 1) openBox(allMatches[0]);
+    else if (allMatches.length > 0) pick({ kind: 'all', count: allMatches.length });
+  };
+
+  // ── actions ─────────────────────────────────────────────────────────────────
+  const showToast = (message: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2500);
+  };
+
+  const share = (data: { title: string; text?: string; url: string }) => {
+    shareOrCopy(data).then((result) => {
+      if (result === 'copied') showToast(strings.detail.linkCopied);
+      else if (result === 'failed') showToast(strings.detail.copyFailed);
+    });
+  };
+
+  const locate = () => {
+    cameraHandled.current = true;
+    if (!selected) {
+      setScope({ kind: 'nearby' });
+      if (!desktop && snap === 'peek') setSnap('half');
+    }
+    const target = selected || desktop || snap !== 'peek' ? snap : 'half';
+    geo.locate((position) => mapRef.current?.focus(position, { padding: paddingFor(target), minZoom: 14 }));
+  };
+
+  // Escape steps back one level: suggestions, then the box, then the scope, then the sheet
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector(':popover-open') || aboutRef.current?.open) return;
+      if (searching) {
+        setSearching(false);
+        searchRef.current?.blur();
+      } else if (selected) closeBox();
+      else if (scope.kind !== 'nearby') clearScope();
+      else if (!desktop && snap !== 'peek') setSnap('peek');
     };
-  }, [showInfo]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
-  return (
-    <div className="flex flex-col h-screen w-full bg-white dark:bg-black">
-      {/* Navbar */}
-      <nav className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Logo size={24} className="shrink-0" />
-            <h1 className="text-base font-bold text-black dark:text-white sm:text-lg">
-              ｉ郵箱地圖
-            </h1>
-          </div>
-          <span className="hidden text-xs text-neutral-500 dark:text-neutral-400 sm:inline">
-            {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
-          </span>
+  // ── render ──────────────────────────────────────────────────────────────────
+  const selectedMeters = geo.position && selectedPosition ? nearestFirst([selectedPosition], geo.position, (p) => p)[0]?.meters : undefined;
+
+  const header = selected ? (
+    <BoxDetailHeader
+      box={selected}
+      position={selectedPosition}
+      meters={selectedMeters}
+      headingRef={headingRef}
+      onBack={closeBox}
+      onShare={() =>
+        share({
+          title: selected.ADMName,
+          text: strings.detail.shareText(selected.ADMName, selected.AllAddress),
+          url: boxShareUrl(window.location.href, selected.ADMId),
+        })
+      }
+    />
+  ) : (
+    <div className={desktop ? 'pt-3' : ''}>
+      {desktop && (
+        <div className="flex items-center gap-2 px-4 pb-3">
+          <Logo size={28} />
+          <h1 className="m-0 text-lg font-bold text-fg">{strings.appName}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors sm:hidden ${
-              isMobileFiltersOpen
-                ? 'border-teal-500 bg-teal-50 text-teal-600 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-400'
-                : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
-            }`}
-            aria-label="篩選與搜尋"
-            aria-pressed={isMobileFiltersOpen}
-          >
-            <Funnel className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowInfo(!showInfo)}
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-              showInfo 
-                ? 'border-teal-500 bg-teal-50 text-teal-600 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-400' 
-                : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
-            }`}
-            aria-label="資訊"
-            aria-haspopup="dialog"
-            aria-pressed={showInfo}
-          >
-            <Info className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDarkMode(!darkMode)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
-            aria-label="切換深色模式"
-          >
-            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-        </div>
-      </nav>
-
-      {/* Filter Bar */}
-      <div 
-        className={`border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 sm:static sm:block sm:shadow-none sm:z-auto ${
-          isMobileFiltersOpen ? 'absolute left-0 right-0 top-[61px] z-20 shadow-lg' : 'hidden'
-        }`}
-        style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
-              {/* County Filter */}
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-neutral-400 hidden sm:block" />
-                <div className="relative w-full sm:w-auto">
-                  <select
-                    value={selectedCounty}
-                    onChange={(e) => {
-                      setSelectedCounty(e.target.value);
-                      setSelectedRegion(ALL);
-                    }}
-                    className="w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white sm:w-auto"
-                  >
-                    <option value={ALL}>全部縣市</option>
-                    {counties.map(county => (
-                      <option key={county} value={county}>{county}</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
-                </div>
-              </div>
-
-              {/* Region Filter */}
-              <div className="flex items-center gap-2">
-                <Navigation className="h-4 w-4 text-neutral-400 hidden sm:block" />
-                <div className="relative w-full sm:w-auto">
-                  <select
-                    value={selectedRegion}
-                    onChange={(e) => setSelectedRegion(e.target.value)}
-                    disabled={regions.length === 0}
-                    className={`w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3 pr-10 py-2.5 text-sm text-black transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white sm:w-auto ${
-                      regions.length === 0 ? 'cursor-not-allowed opacity-70 text-neutral-400 dark:text-neutral-500' : ''
-                    }`}
-                  >
-                    <option value={ALL}>{selectedCounty === ALL ? '先選縣市' : '全部鄉鎮市區'}</option>
-                    {regions.map(region => (
-                      <option key={region} value={region}>{region}</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile count */}
-            <span className="text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
-              顯示 {filteredBoxes.length.toLocaleString()} / {boxes.length.toLocaleString()} 個據點
-            </span>
-          </div>
-
-          {/* Search Input (right on desktop) */}
-          <div className="relative flex w-full sm:max-w-md items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="text"
-                placeholder="搜尋郵箱名稱、地址..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder-neutral-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-neutral-700 dark:bg-black dark:text-white dark:placeholder-neutral-500 dark:focus:border-teal-400"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+      )}
+      <SearchBar
+        value={query}
+        inputRef={searchRef}
+        expanded={suggesting}
+        activeIndex={activeIndex}
+        optionCount={options.length}
+        onChange={(value) => {
+          setQuery(value);
+          setSearching(true);
+          setActiveIndex(-1);
+        }}
+        onFocus={() => {
+          setSearching(true);
+          setActiveIndex(-1);
+          if (!desktop) setSnap('full');
+        }}
+        onActiveIndexChange={setActiveIndex}
+        onSubmit={submitSearch}
+        onClear={() => {
+          setQuery('');
+          setActiveIndex(-1);
+          if (scope.kind === 'search') setScope({ kind: 'nearby' });
+          searchRef.current?.focus();
+        }}
+      />
+      {!suggesting && (
+        <div className="flex min-h-11 items-center gap-2 px-4 pb-2">
+          {scopeLabel ? (
+            <>
+              <h2 className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{scopeLabel}</h2>
+              <span className="text-sm text-fg-muted tabular-nums">{strings.list.count(total)}</span>
+              <button
+                type="button"
+                onClick={clearScope}
+                aria-label={strings.list.clearArea(scopeLabel)}
+                className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none"
+              >
+                <X className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            </>
+          ) : geo.status === 'located' ? (
+            <h2 className="m-0 text-[15px] font-semibold text-fg">{strings.list.nearYou}</h2>
+          ) : geo.status === 'denied' || geo.status === 'unavailable' ? (
+            <p className="m-0 flex items-start gap-2 text-[13px] leading-snug text-fg-muted">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {geo.status === 'denied' ? strings.locate.denied : strings.locate.unavailable}
+            </p>
+          ) : (
             <button
               type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:border-teal-300 hover:bg-teal-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-teal-500/70 dark:hover:bg-neutral-800"
+              onClick={locate}
+              disabled={geo.status === 'locating'}
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-strong text-[15px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:opacity-80"
             >
-              <RotateCcw className="h-4 w-4" />
-              清除篩選
+              <LocateFixed className="h-[18px] w-[18px]" aria-hidden="true" />
+              {geo.status === 'locating' ? strings.locate.locating : strings.locate.cta}
             </button>
-          </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  let body: React.ReactNode;
+  if (suggesting) {
+    body = <SearchSuggestions query={query} options={options} activeIndex={activeIndex} onPick={pick} />;
+  } else if (selected) {
+    body = <BoxAvailability key={selected.ADMId} box={selected} />;
+  } else if (data.status === 'loading') {
+    body = <BoxListSkeleton />;
+  } else if (data.status === 'error') {
+    body = (
+      <div className="flex flex-col items-center px-6 py-8 text-center">
+        <p className="m-0 text-[15px] text-fg">{strings.list.loadError}</p>
+        <button
+          type="button"
+          onClick={retry}
+          className="mt-3 h-11 cursor-pointer rounded-xl bg-surface px-5 text-[15px] font-medium text-fg hover:bg-line"
+        >
+          {strings.list.retry}
+        </button>
+      </div>
+    );
+  } else {
+    body = (
+      <>
+        {scope.kind === 'nearby' && geo.status !== 'located' && (
+          <p className="m-0 px-5 pt-1 pb-2 text-[13px] text-fg-muted">
+            {listNote === 'tooMany' ? strings.list.tooMany : rows.length > 0 ? strings.list.nearMap : strings.locate.hint}
+          </p>
+        )}
+        {listNote === 'empty' && <p className="m-0 px-5 py-6 text-center text-sm text-fg-muted">{strings.list.emptyView}</p>}
+        <BoxList rows={rows} onSelect={openBox} />
+        {total > rows.length && rows.length > 0 && (
+          <p className="m-0 px-5 pt-1 pb-4 text-center text-xs text-fg-muted">{strings.list.truncated(rows.length, total)}</p>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="app-shell relative w-full overflow-hidden bg-canvas">
+      <MapView
+        ref={mapRef}
+        dark={theme.dark}
+        desktop={desktop}
+        geojson={ready?.geojson ?? null}
+        selected={selected && selectedPosition ? { id: selected.ADMId, position: selectedPosition } : null}
+        user={geo.position ? { position: geo.position, accuracy: geo.accuracy } : null}
+        padding={paddingFor(snap)}
+        onSelectBox={(id) => {
+          const box = ready?.byId.get(id);
+          if (box) openBox(box);
+        }}
+        onSelectGroup={(ids) => {
+          const boxes = ids.flatMap((id) => ready?.byId.get(id) ?? []);
+          if (boxes.length === 1) openBox(boxes[0]);
+          else if (boxes.length > 1) showScope({ kind: 'group', ids }, boxes);
+        }}
+        onViewChange={setView}
+      />
+
+      {/* Top: the rare things. Brand on phones (the panel carries it on desktop), the menu everywhere */}
+      <div
+        // At full the sheet covers the map and is the whole task: the top bar steps aside
+        inert={!desktop && snap === 'full'}
+        className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 px-3 transition-opacity duration-200 ${!desktop && snap === 'full' ? 'opacity-0' : ''}`}
+        style={{ paddingTop: 'calc(var(--safe-top) + 0.5rem)', paddingLeft: 'calc(0.75rem + var(--safe-left))', paddingRight: 'calc(0.75rem + var(--safe-right))' }}
+      >
+        {!desktop ? (
+          <h1 className="pointer-events-auto m-0 flex h-11 items-center gap-2 rounded-full border border-line bg-canvas/95 pr-4 pl-2 text-base font-bold text-fg shadow-md backdrop-blur-md">
+            <Logo size={26} />
+            {strings.appName}
+          </h1>
+        ) : (
+          <span />
+        )}
+        <div className="pointer-events-auto">
+          <Menu
+            theme={theme.preference}
+            onThemeChange={theme.setPreference}
+            onAbout={() => aboutRef.current?.showModal()}
+            onShareSite={() => share({ title: strings.share.siteTitle, text: strings.share.siteText, url: `${window.location.origin}/` })}
+          />
         </div>
       </div>
 
-      {/* Info Modal */}
-      {showInfo && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
-          onClick={() => setShowInfo(false)}
-        >
-          <div
-            className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950"
-            role="dialog"
-            aria-modal="true"
-            aria-label="關於本服務"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setShowInfo(false)}
-              className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
-              aria-label="關閉資訊"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">
-                <Info className="h-5 w-5" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">ｉ郵箱地圖</h2>
-                <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                  地圖資料取自中華郵政ｉ郵箱位置查詢系統。點擊地圖圖示可查看詳細資訊與當前可用箱格。
-                </p>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  位置資料每月更新一次，箱格可用數量為點擊時即時查詢。
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-3">
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/60">
-                <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">延伸</p>
-                <div className="mt-3 space-y-2">
-                  <a
-                    href="https://github.com/Yukaii/ibox-easymap/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-center justify-between rounded-lg border border-transparent bg-white px-4 py-3 text-sm font-medium text-neutral-800 transition hover:border-teal-300 hover:bg-teal-50 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:border-teal-600/60 dark:hover:bg-teal-900/40"
-                  >
-                    <span>GitHub 原始碼</span>
-                    <ArrowUpRight className="h-4 w-4 text-neutral-400 transition group-hover:text-teal-600 dark:group-hover:text-teal-300" />
-                  </a>
-                  <a
-                    href="https://garbage.yukai.dev/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-center justify-between rounded-lg border border-transparent bg-white px-4 py-3 text-sm font-medium text-neutral-800 transition hover:border-teal-300 hover:bg-teal-50 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:border-teal-600/60 dark:hover:bg-teal-900/40"
-                  >
-                    <span>垃圾車地圖（另一個小工具）</span>
-                    <ArrowUpRight className="h-4 w-4 text-neutral-400 transition group-hover:text-teal-600 dark:group-hover:text-teal-300" />
-                  </a>
-                </div>
-              </div>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">按 Esc 或點背景即可關閉此視窗。</p>
-            </div>
-          </div>
+      {desktop && (
+        <div className="absolute right-3 bottom-10 z-10" style={{ marginRight: 'var(--safe-right)' }}>
+          <LocateButton status={geo.status} onClick={locate} />
         </div>
       )}
 
-      {/* Map */}
-      <main className="relative flex-1 overflow-hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white dark:bg-black z-50">
-            <div className="w-12 h-12 border-4 border-neutral-200 dark:border-neutral-800 border-t-teal-600 dark:border-t-teal-400 rounded-full animate-spin" />
-            <p className="mt-4 text-neutral-600 dark:text-neutral-400">載入中...</p>
-          </div>
-        )}
-        {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white dark:bg-black z-50">
-            <p className="text-red-600 dark:text-red-400">{error}</p>
-          </div>
-        )}
-        {!loading && !error && (
-          <BoxMap
-            boxes={filteredBoxes} 
-            darkMode={darkMode}
-            onFetchAvailability={fetchBoxAvailability}
-            fitSignal={fitSignal}
-          />
-        )}
-      </main>
+      <BottomSheet
+        desktop={desktop}
+        snap={snap}
+        onSnapChange={setSnap}
+        onHeightsChange={setSheetHeights}
+        header={header}
+        scrollRef={scrollRef}
+        accessory={desktop ? undefined : <LocateButton status={geo.status} onClick={locate} />}
+      >
+        {body}
+      </BottomSheet>
+
+      <AboutDialog ref={aboutRef} />
+      <Toast message={toast} />
     </div>
   );
+}
+
+/** Keyed by box in App, so each box starts from its own cached answer */
+function BoxAvailability({ box }: { box: IBoxBoxLocation }) {
+  const availability = useAvailability(box);
+  return <AvailabilityList state={availability} onRefresh={availability.refresh} />;
 }
 
 export default App;

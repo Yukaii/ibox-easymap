@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatDimensionCm, formatSizeCm, getSizeLabel, sortBySize, totalAvailability } from './boxSize';
+import { fillLevel, formatDimensionCm, formatSizeCm, getSizeLabel, sortBySize, totalAvailability } from './boxSize';
 
 const size = (Width: number, High: number, Deep = 470, FreeCount = 0, TotalCount = 0) => ({
   Width,
@@ -60,4 +60,16 @@ describe('sortBySize', () => {
 test('totalAvailability sums free and total compartments', () => {
   expect(totalAvailability([size(340, 170, 470, 2, 10), size(140, 170, 470, 0, 4)])).toEqual({ free: 2, total: 14 });
   expect(totalAvailability([])).toEqual({ free: 0, total: 0 });
+});
+
+describe('fillLevel', () => {
+  test('full when nothing is free or the size has no lockers', () => {
+    expect(fillLevel(0, 10)).toBe('full');
+    expect(fillLevel(0, 0)).toBe('full');
+  });
+
+  test('low at a fifth or less, free above', () => {
+    expect(fillLevel(2, 10)).toBe('low');
+    expect(fillLevel(1, 3)).toBe('free');
+  });
 });

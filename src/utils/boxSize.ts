@@ -54,3 +54,11 @@ export function totalAvailability(sizes: readonly Pick<BoxSize, 'FreeCount' | 'T
   }
   return { free, total };
 }
+
+export type Fill = 'free' | 'low' | 'full';
+
+/** How much room a size (or a whole box) has left: none, a fifth or less, or more. */
+export function fillLevel(free: number, total: number): Fill {
+  if (free <= 0 || total <= 0) return 'full';
+  return free / total <= 0.2 ? 'low' : 'free';
+}

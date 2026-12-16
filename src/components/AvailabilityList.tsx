@@ -1,0 +1,133 @@
+import { CircleAlert, RefreshCw, WifiOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { AvailabilityState } from '../hooks/useAvailability';
+import { strings } from '../strings';
+import { type Fill, fillLevel, formatSizeCm, getSizeLabel, sizeKey, totalAvailability } from '../utils/boxSize';
+
+const BAR: Record<Fill, string> = { free: 'bg-brand', low: 'bg-amber-500', full: 'bg-red-500' };
+const TEXT: Record<Fill, string> = {
+  free: 'text-brand-strong dark:text-brand',
+  low: 'text-amber-700 dark:text-amber-400',
+  full: 'text-red-700 dark:text-red-400',
+};
+
+/** Minutes since `time`, re-rendered every 30 s so "3 分鐘前" stays true. */
+function useMinutesSince(time: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return time === null ? null : Math.max(0, Math.floor((now - time) / 60_000));
+}
+
+export function AvailabilityList({ state, onRefresh }: { state: AvailabilityState; onRefresh: () => void }) {
+  const minutes = useMinutesSince(state.fetchedAt);
+  const sizes = state.sizes;
+  const loading = state.status === 'loading';
+  const summary = sizes ? totalAvailability(sizes) : null;
+
+  return (
+    <section aria-labelledby="availability-title" aria-busy={loading} className="px-4 pt-3 pb-4">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 id="availability-title" className="m-0 text-[15px] font-semibold text-fg">
+            {strings.availability.title}
+          </h3>
+          <p className="m-0 mt-0.5 text-xs text-fg-muted" aria-live="polite">
+            {loading
+              ? strings.availability.loading
+              : minutes === null
+                ? ' '
+                : minutes === 0
+                  ? strings.availability.updatedJustNow
+                  : strings.availability.updatedMinutesAgo(minutes)}
+          </p>
+        </div>
+        {summary && summary.total > 0 && (
+          <span className={`text-sm font-semibold tabular-nums ${TEXT[fillLevel(summary.free, summary.total)]}`}>
+            {strings.availability.summary(summary.free, summary.total)}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          aria-label={strings.availability.refresh}
+          className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:outline-none disabled:cursor-default"
+        >
+          <RefreshCw className={`h-[18px] w-[18px] ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+
+      {(state.status === 'error' || state.status === 'offline') && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5 text-sm text-fg">
+          {state.status === 'offline' ? (
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
+          ) : (
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+          )}
+          <p className="m-0 flex-1">{state.status === 'offline' ? strings.availability.offline : strings.availability.error}</p>
+          {state.status === 'error' && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="-my-1 shrink-0 cursor-pointer rounded-lg px-2 py-1 font-medium text-brand-strong hover:underline dark:text-brand"
+            >
+              {strings.availability.retry}
+            </button>
+          )}
+        </div>
+      )}
+
+      {sizes === null && loading && (
+        <ul className="m-0 mt-2 list-none p-0" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i} className="flex h-12 items-center gap-3">
+              <span className="h-3.5 w-24 animate-pulse rounded bg-surface" style={{ animationDelay: `${i * 80}ms` }} />
+              <span className="h-2 flex-1 animate-pulse rounded-full bg-surface" style={{ animationDelay: `${i * 80}ms` }} />
+              <span className="h-4 w-10 animate-pulse rounded bg-surface" />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {sizes && sizes.length === 0 && <p className="m-0 mt-3 text-sm text-fg-muted">{strings.availability.empty}</p>}
+
+      {sizes && sizes.length > 0 && (
+        <ul className={`m-0 mt-1 list-none p-0 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+          {sizes.map((size) => {
+            const fill = fillLevel(size.FreeCount, size.TotalCount);
+            const label = getSizeLabel(size) ?? strings.availability.unnamedSize;
+            const percent = size.TotalCount > 0 ? (size.FreeCount / size.TotalCount) * 100 : 0;
+            return (
+              <li
+                key={sizeKey(size)}
+                className="grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 border-b border-line py-2 last:border-b-0"
+                aria-label={strings.availability.sizeRow(label, size.FreeCount, size.TotalCount)}
+              >
+                <span className="min-w-0" aria-hidden="true">
+                  <span className="block text-[15px] font-medium text-fg">{label}</span>
+                  <span className="block text-xs text-fg-muted tabular-nums">{formatSizeCm(size)} cm</span>
+                </span>
+                <span className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                  <span className={`block h-full rounded-full ${BAR[fill]}`} style={{ width: `${percent}%` }} />
+                </span>
+                <span className="min-w-16 text-right tabular-nums" aria-hidden="true">
+                  {fill === 'full' ? (
+                    <span className={`text-sm font-semibold ${TEXT.full}`}>{strings.availability.full}</span>
+                  ) : (
+                    <>
+                      <span className={`text-lg leading-none font-bold ${TEXT[fill]}`}>{size.FreeCount}</span>
+                      <span className="text-sm text-fg-muted"> / {size.TotalCount}</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

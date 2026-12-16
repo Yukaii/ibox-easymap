@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 export function ReloadPrompt() {
@@ -28,12 +29,19 @@ export function ReloadPrompt() {
     updateServiceWorker(true)
   }
 
+  // "Ready for offline" is news, not a question: let it go by itself
+  useEffect(() => {
+    if (!offlineReady || needRefresh) return
+    const id = window.setTimeout(() => setOfflineReady(false), 4000)
+    return () => window.clearTimeout(id)
+  }, [offlineReady, needRefresh, setOfflineReady])
+
   if (!offlineReady && !needRefresh) {
     return null
   }
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-[1000] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg border border-neutral-300 bg-white p-4 shadow-lg dark:border-neutral-700 dark:bg-neutral-900" style={{ marginBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+    <div className="fixed left-1/2 z-[1000] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-line bg-canvas p-4 shadow-xl" style={{ top: 'calc(var(--safe-top) + 4rem)' }}>
       <div className="mb-3 text-sm font-medium text-black dark:text-white">
         {offlineReady ? (
           <span>應用程式已可離線使用</span>
