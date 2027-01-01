@@ -300,21 +300,6 @@
     "GenerationText": "四代櫃"
   },
   {
-    "ADMId": "1037",
-    "ADMName": "臺北東山高中ｉ郵箱",
-    "ADMLocation": "大門口會客室內",
-    "ADMAlias": "臺北東山高中ｉ郵箱",
-    "country": "臺北市",
-    "city": "文山區",
-    "address": "老泉街26巷3號",
-    "Longitude": "121.561222",
-    "Latitude": "24.973374",
-    "zip": "116823",
-    "AllAddress": "臺北市文山區老泉街26巷3號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
     "ADMId": "1038",
     "ADMName": "文山樟腳里活動中心ｉ郵箱",
     "ADMLocation": "大門右側",
@@ -795,21 +780,6 @@
     "GenerationText": "四代櫃"
   },
   {
-    "ADMId": "1345",
-    "ADMName": "文山萬隆里辦公處ｉ郵箱",
-    "ADMLocation": "大門左側",
-    "ADMAlias": "文山萬隆里辦公處ｉ郵箱",
-    "country": "臺北市",
-    "city": "文山區",
-    "address": "萬隆街25號",
-    "Longitude": "121.5381432",
-    "Latitude": "25.0002583",
-    "zip": "116830",
-    "AllAddress": "臺北市文山區萬隆街25號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
     "ADMId": "1346",
     "ADMName": "松山健康出租社宅ｉ郵箱",
     "ADMLocation": "A棟管理室旁",
@@ -857,15 +827,15 @@
   {
     "ADMId": "1526",
     "ADMName": "臺北松江路郵局ｉ郵箱",
-    "ADMLocation": "大門左側",
+    "ADMLocation": "自助服務區",
     "ADMAlias": "臺北松江路郵局ｉ郵箱",
     "country": "臺北市",
     "city": "中山區",
-    "address": "松江路364號",
-    "Longitude": "121.532981",
-    "Latitude": "25.06206",
+    "address": "民生東路2段125號",
+    "Longitude": "121.532153",
+    "Latitude": "25.058331",
     "zip": "104818",
-    "AllAddress": "臺北市中山區松江路364號",
+    "AllAddress": "臺北市中山區民生東路2段125號",
     "iBoxGeneration": 4,
     "GenerationText": "四代櫃"
   },
@@ -11535,6 +11505,21 @@
     "GenerationText": "四代櫃"
   },
   {
+    "ADMId": "1044",
+    "ADMName": "大園根滿菓林富境ｉ郵箱",
+    "ADMLocation": "場地內部左側",
+    "ADMAlias": "大園根滿菓林富境ｉ郵箱",
+    "country": "桃園市",
+    "city": "大園區",
+    "address": "菓林路420巷5號1樓之2",
+    "Longitude": "121.256176",
+    "Latitude": "25.080506",
+    "zip": "337805",
+    "AllAddress": "桃園市大園區菓林路420巷5號1樓之2",
+    "iBoxGeneration": 4,
+    "GenerationText": "四代櫃"
+  },
+  {
     "ADMId": "1045",
     "ADMName": "龍潭龍祥市民活動中心ｉ郵箱",
     "ADMLocation": "大門右側",
@@ -11651,21 +11636,6 @@
     "Latitude": "24.99306",
     "zip": "333813",
     "AllAddress": "桃園市龜山區中山街8號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
-    "ADMId": "1182",
-    "ADMName": "觀音建國路233號ｉ郵箱",
-    "ADMLocation": "大門右側",
-    "ADMAlias": "觀音建國路233號ｉ郵箱",
-    "country": "桃園市",
-    "city": "觀音區",
-    "address": "建國路233號",
-    "Longitude": "121.120498",
-    "Latitude": "25.050569",
-    "zip": "328803",
-    "AllAddress": "桃園市觀音區建國路233號",
     "iBoxGeneration": 4,
     "GenerationText": "四代櫃"
   },
@@ -13050,21 +13020,6 @@
     "GenerationText": "四代櫃"
   },
   {
-    "ADMId": "2589",
-    "ADMName": "龜山璟都國際湯城社區ｉ郵箱",
-    "ADMLocation": "中庭販賣機左側",
-    "ADMAlias": "龜山璟都國際湯城社區ｉ郵箱",
-    "country": "桃園市",
-    "city": "龜山區",
-    "address": "長峰路90號(社區專用)",
-    "Longitude": "121.3416769",
-    "Latitude": "25.0028588",
-    "zip": "333825",
-    "AllAddress": "桃園市龜山區長峰路90號(社區專用)",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
     "ADMId": "2590",
     "ADMName": "桃園CITYWASH洗衣店ｉ郵箱",
     "ADMLocation": "大門左側",
@@ -13331,21 +13286,6 @@
     "Latitude": "24.902926",
     "zip": "324804",
     "AllAddress": "桃園市平鎮區坤慶路1號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
-    "ADMId": "722",
-    "ADMName": "桃園經國轉運站ｉ郵箱",
-    "ADMLocation": "西側第6月台前",
-    "ADMAlias": "桃園經國轉運站ｉ郵箱",
-    "country": "桃園市",
-    "city": "桃園區",
-    "address": "經國路801號",
-    "Longitude": "121.30019",
-    "Latitude": "25.028914",
-    "zip": "330807",
-    "AllAddress": "桃園市桃園區經國路801號",
     "iBoxGeneration": 4,
     "GenerationText": "四代櫃"
   },
@@ -14205,21 +14145,6 @@
     "GenerationText": "三代櫃"
   },
   {
-    "ADMId": "313",
-    "ADMName": "龍潭中興捷淨洗衣店ｉ郵箱",
-    "ADMLocation": "店內右側",
-    "ADMAlias": "龍潭中興捷淨洗衣店ｉ郵箱",
-    "country": "桃園市",
-    "city": "龍潭區",
-    "address": "中興路396-19號",
-    "Longitude": "121.22917",
-    "Latitude": "24.87286",
-    "zip": "325802",
-    "AllAddress": "桃園市龍潭區中興路396-19號",
-    "iBoxGeneration": 3,
-    "GenerationText": "三代櫃"
-  },
-  {
     "ADMId": "314",
     "ADMName": "長庚大學ｉ郵箱",
     "ADMLocation": "第一醫學大樓進門右側",
@@ -14411,21 +14336,6 @@
     "Latitude": "25.030789",
     "zip": "333807",
     "AllAddress": "桃園市龜山區文化一路261號",
-    "iBoxGeneration": 3,
-    "GenerationText": "三代櫃"
-  },
-  {
-    "ADMId": "597",
-    "ADMName": "龍華科大ｉ郵箱",
-    "ADMLocation": "龍華廣場ATM後側牆面",
-    "ADMAlias": "龍華科大ｉ郵箱",
-    "country": "桃園市",
-    "city": "龜山區",
-    "address": "萬壽路1段300號",
-    "Longitude": "121.402022",
-    "Latitude": "25.019174",
-    "zip": "333808",
-    "AllAddress": "桃園市龜山區萬壽路1段300號",
     "iBoxGeneration": 3,
     "GenerationText": "三代櫃"
   },
@@ -23505,21 +23415,6 @@
     "GenerationText": "四代櫃"
   },
   {
-    "ADMId": "2313",
-    "ADMName": "西螺埔心郵局ｉ郵箱",
-    "ADMLocation": "郵局入口右前方",
-    "ADMAlias": "西螺埔心郵局ｉ郵箱",
-    "country": "雲林縣",
-    "city": "西螺鎮",
-    "address": "埔心路164號",
-    "Longitude": "120.441438",
-    "Latitude": "23.798236",
-    "zip": "648802",
-    "AllAddress": "雲林縣西螺鎮埔心路164號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
     "ADMId": "2314",
     "ADMName": "古坑東和郵局ｉ郵箱",
     "ADMLocation": "門口右側",
@@ -23791,16 +23686,16 @@
   },
   {
     "ADMId": "1511",
-    "ADMName": "林內仕相俥炮商店ｉ郵箱",
-    "ADMLocation": "商店入口右側",
-    "ADMAlias": "林內仕相俥炮商店ｉ郵箱",
+    "ADMName": "林內郵局2ｉ郵箱",
+    "ADMLocation": "ATM服務區",
+    "ADMAlias": "林內郵局2ｉ郵箱",
     "country": "雲林縣",
     "city": "林內鄉",
-    "address": "中山路41號",
-    "Longitude": "120.615235",
-    "Latitude": "23.759512",
+    "address": "中正路332號",
+    "Longitude": "120.613489",
+    "Latitude": "23.756464",
     "zip": "643802",
-    "AllAddress": "雲林縣林內鄉中山路41號",
+    "AllAddress": "雲林縣林內鄉中正路332號",
     "iBoxGeneration": 4,
     "GenerationText": "四代櫃"
   },
@@ -26561,21 +26456,6 @@
     "Latitude": "23.022784",
     "zip": "710803",
     "AllAddress": "臺南市永康區東橋十街158號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
-    "ADMId": "672",
-    "ADMName": "臺南南紡購物中心ｉ郵箱",
-    "ADMLocation": "地下一樓美食街靠近化妝室",
-    "ADMAlias": "臺南南紡購物中心ｉ郵箱",
-    "country": "臺南市",
-    "city": "東區",
-    "address": "中華東路1段366號B1",
-    "Longitude": "120.230705",
-    "Latitude": "22.991474",
-    "zip": "701803",
-    "AllAddress": "臺南市東區中華東路1段366號B1",
     "iBoxGeneration": 4,
     "GenerationText": "四代櫃"
   },
@@ -30090,21 +29970,6 @@
     "GenerationText": "四代櫃"
   },
   {
-    "ADMId": "881",
-    "ADMName": "愛國超市德賢店ｉ郵箱",
-    "ADMLocation": "正門左側",
-    "ADMAlias": "愛國超市德賢店ｉ郵箱",
-    "country": "高雄市",
-    "city": "楠梓區",
-    "address": "德祥路223號",
-    "Longitude": "120.307475",
-    "Latitude": "22.726592",
-    "zip": "811808",
-    "AllAddress": "高雄市楠梓區德祥路223號",
-    "iBoxGeneration": 4,
-    "GenerationText": "四代櫃"
-  },
-  {
     "ADMId": "882",
     "ADMName": "高雄前峰郵局ｉ郵箱",
     "ADMLocation": "大門左側",
@@ -31706,21 +31571,6 @@
     "Latitude": "23.56085",
     "zip": "621803",
     "AllAddress": "嘉義縣民雄鄉三興村大學路1段168號",
-    "iBoxGeneration": 3,
-    "GenerationText": "三代櫃"
-  },
-  {
-    "ADMId": "444",
-    "ADMName": "嘉義中洋工業區ｉ郵箱",
-    "ADMLocation": "ATM旁",
-    "ADMAlias": "嘉義中洋工業區ｉ郵箱",
-    "country": "嘉義縣",
-    "city": "新港鄉",
-    "address": "中洋工業區1號",
-    "Longitude": "120.382389",
-    "Latitude": "23.521712",
-    "zip": "616802",
-    "AllAddress": "嘉義縣新港鄉中洋工業區1號",
     "iBoxGeneration": 3,
     "GenerationText": "三代櫃"
   },

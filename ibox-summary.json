@@ -1,10 +1,10 @@
 {
-  "totalBoxes": 2342,
-  "lastUpdated": "2026-12-16T06:49:23.609Z",
+  "totalBoxes": 2332,
+  "lastUpdated": "2027-01-01T03:11:27.006Z",
   "byCounty": [
     {
       "county": "臺北市",
-      "count": 363
+      "count": 361
     },
     {
       "county": "新北市",
@@ -12,7 +12,7 @@
     },
     {
       "county": "桃園市",
-      "count": 214
+      "count": 210
     },
     {
       "county": "新竹縣",
@@ -40,7 +40,7 @@
     },
     {
       "county": "雲林縣",
-      "count": 58
+      "count": 57
     },
     {
       "county": "苗栗縣",
@@ -52,15 +52,15 @@
     },
     {
       "county": "臺南市",
-      "count": 167
+      "count": 166
     },
     {
       "county": "高雄市",
-      "count": 236
+      "count": 235
     },
     {
       "county": "嘉義縣",
-      "count": 45
+      "count": 44
     },
     {
       "county": "嘉義市",
@@ -94,6 +94,6 @@
   "byGeneration": {
     "gen1": 0,
     "gen2": 98,
-    "gen3": 291
+    "gen3": 288
   }
 }
